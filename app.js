@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.4.0';
+  var APP_VERSION = '1.5.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -14,6 +14,7 @@
 
   var currentNotes = [];   // 按加入顺序保存的 MIDI 音高
   var currentKey = null;  // 级数标记所用调性
+  var spellPref = null;   // 黑键拼写偏好: null=自动, 'sharp'=升号, 'flat'=降号
   var currentMidi = null;  // 麦克风当前识别音（取整到半音）
   var currentFreq = null;  // 麦克风当前识别频率
   var audioCtx = null;
@@ -105,10 +106,10 @@
       setBox.textContent = '尚未加入音符：点击琴键或使用麦克风记录。';
       return;
     }
-    var chordInfo = currentNotes.length >= 3 ? Analysis.chordInfo(currentNotes) : null;
+    var chordInfo = currentNotes.length >= 3 ? Analysis.chordInfo(currentNotes, spellPref) : null;
     var names = currentNotes.map(function (m, i) {
       if (chordInfo && chordInfo.recognized && chordInfo.notes[i]) return chordInfo.notes[i].name;
-      return Analysis.midiToNote(m).name;
+      return Analysis.noteName(m, spellPref).name;
     });
     setBox.textContent = '当前音集合（按加入顺序）：' + names.join('  ');
 
@@ -128,7 +129,7 @@
     }
 
     if (currentNotes.length >= 3) {
-      chordBox.textContent = '和弦：' + Analysis.chordDisplayName(currentNotes);
+      chordBox.textContent = '和弦：' + Analysis.chordDisplayName(currentNotes, spellPref);
       if (chordInfo.recognized) {
         var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
         symBox.textContent = '和弦标记：' + symbol + '（' + chordInfo.name + '，' + Analysis.chordSymbolExplanation(chordInfo.name) + '）';
@@ -159,7 +160,7 @@
     }
     el.classList.remove('error');
     var type = Analysis.chordTypeByName(result.typeName);
-    var noteNames = Analysis.spellChordToneNames(result.rootPc, result.typeName);
+    var noteNames = Analysis.spellChordToneNames(result.rootPc, result.typeName, result.rootHint);
     if (!noteNames.length) {
       noteNames = type.pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[Analysis.mod12(pc + result.rootPc)]; });
     }
@@ -181,7 +182,7 @@
   function renderLookupStaff(box, result) {
     var type = Analysis.chordTypeByName(result.typeName);
     if (!type) return;
-    var spelling = Analysis.spellChordSpelling(result.rootPc, result.typeName);
+    var spelling = Analysis.spellChordSpelling(result.rootPc, result.typeName, result.rootHint);
     var rootMidi = 60 + result.rootPc;
     var midis = type.pcs.map(function (pc) { return rootMidi + pc; });
     var NS = 'http://www.w3.org/2000/svg';
@@ -805,6 +806,19 @@
       selA.value = selL.value;
       renderAnalysis();
     });
+
+    function setSpellPref(pref) {
+      spellPref = pref;
+      var pairs = [['spell-auto', null], ['spell-sharp', 'sharp'], ['spell-flat', 'flat']];
+      pairs.forEach(function (pair) {
+        var b = $(pair[0]);
+        if (b) b.classList.toggle('active', pair[1] === pref);
+      });
+      renderAnalysis();
+    }
+    $('spell-auto').addEventListener('click', function () { setSpellPref(null); });
+    $('spell-sharp').addEventListener('click', function () { setSpellPref('sharp'); });
+    $('spell-flat').addEventListener('click', function () { setSpellPref('flat'); });
 
     $('tab-analyzer').addEventListener('click', function () { showView('analyzer'); });
     $('tab-lookup').addEventListener('click', function () { showView('lookup'); });

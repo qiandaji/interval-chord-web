@@ -26,6 +26,15 @@
       <select id="key-select"></select>
       <span class="hint">级数标记与级数反查按此调计算（小调采用和声小调）</span>
     </div>
+    <div class="mode-controls">
+      <span>黑键拼写：</span>
+      <div class="seg">
+        <button id="spell-auto" class="seg-btn active" type="button">自动</button>
+        <button id="spell-sharp" class="seg-btn" type="button">♯</button>
+        <button id="spell-flat" class="seg-btn" type="button">♭</button>
+      </div>
+      <span class="hint">「自动」按临时记号最少选择等音拼写；选择 ♯/♭ 后黑键根音固定按升/降号拼写，支持重升/重降</span>
+    </div>
     <div id="note-set" class="analysis-block"></div>
     <div id="intervals" class="analysis-block"></div>
     <div id="chord" class="analysis-block"></div>
