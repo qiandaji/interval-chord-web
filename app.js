@@ -134,7 +134,7 @@
       chordBox.textContent = '和弦：' + Analysis.chordDisplayName(currentNotes);
       if (chordInfo.recognized) {
         var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
-        symBox.textContent = '和弦标记：' + symbol;
+        symBox.textContent = '和弦标记：' + symbol + '（' + chordInfo.name + '，' + Analysis.chordSymbolExplanation(chordInfo.name) + '）';
         romanBox.textContent = '级数（' + (currentKey ? currentKey.name : 'C大调') + '）：' + Analysis.romanNumeralForChord(chordInfo.rootPc, chordInfo.name, currentKey);
         var res = Analysis.seventhResolution(chordInfo.rootPc, chordInfo.name);
         if (res) {
@@ -176,7 +176,7 @@
     var pcs = type.pcs.map(function (pc) { return Analysis.mod12(pc + result.rootPc); });
     var noteNames = pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[pc]; });
     var ints = type.pcs.slice(1).map(function (pc) { return Analysis.intervalNameFromSemitones(pc); }).join('、');
-    el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints;
+    el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints + '；记号含义：' + Analysis.chordSymbolExplanation(result.typeName);
   }
 
   // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------
@@ -185,10 +185,10 @@
   var romanState = { accidental: '', degree: null, lower: false, suffix: '' };
   var NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
   var SYMBOL_SUFFIX_KEYS = [
-    { label: '大三', value: '' }, { label: 'm', value: 'm' }, { label: '+', value: '+' }, { label: 'dim', value: 'dim' },
-    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: 'maj7', value: 'maj7' },
-    { label: 'm7', value: 'm7' }, { label: '7', value: '7' }, { label: 'dim7', value: 'dim7' },
-    { label: 'm7♭5', value: 'm7♭5' }, { label: 'mM7', value: 'mM7' }, { label: '+M7', value: '+M7' }
+    { label: '大三', value: '' }, { label: '-', value: '-' }, { label: '+', value: '+' }, { label: '°', value: '°' },
+    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '△7', value: '△7' },
+    { label: '-7', value: '-7' }, { label: '7', value: '7' }, { label: '°7', value: '°7' },
+    { label: 'ø7', value: 'ø7' }, { label: '-△7', value: '-△7' }, { label: '+△7', value: '+△7' }
   ];
   var ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   var ROMAN_SUFFIX_KEYS = [
@@ -241,7 +241,7 @@
         symbolState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = '记号支持：C / Cm / C+ / Cdim / Csus2 / Csus4 / Cmaj7 / Cm7 / C7 / Cdim7 / Cm7♭5 / CmM7 / C+M7。依次点选根音 → 变音记号 → 后缀，再点「反查」。';
+      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：- = 小三，° = 减，ø = 半减，△ = 大七。依次点选根音 → 变音记号 → 后缀，再点「反查」。也支持 m、maj7、dim 等传统写法。';
     } else {
       addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d, value: d, active: romanState.degree === d && !romanState.lower }; }), function (k) {
         romanState.degree = k.value;
