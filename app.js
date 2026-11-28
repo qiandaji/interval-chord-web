@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.7.0';
+  var APP_VERSION = '1.8.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -179,11 +179,15 @@
     return oct * 7 + STAFF_LETTER_IDX[letter] - (4 * 7 + 2);
   }
 
+  function staffOctave(midi, letter, accSemis) {
+    return (midi - Analysis.LETTER_NATURAL[letter] - accSemis) / 12 - 1;
+  }
+
   function renderLookupStaff(box, result) {
     var type = Analysis.chordTypeByName(result.typeName);
     if (!type) return;
     var spelling = Analysis.spellChordSpelling(result.rootPc, result.typeName, result.rootHint);
-    var rootMidi = 60 + result.rootPc;
+    var rootMidi = 60 + Analysis.LETTER_NATURAL[spelling.rootLetter] + spelling.rootAcc;
     var midis = type.pcs.map(function (pc) { return rootMidi + pc; });
     var NS = 'http://www.w3.org/2000/svg';
     var W = 230, STEP = 7, TOP = 2, BOTTOM = 58, X = 120;
@@ -212,7 +216,7 @@
     midis.forEach(function (m, idx) {
       var tone = spelling && spelling.tones[idx] ? spelling.tones[idx] : null;
       var letter = tone ? tone.letter : Analysis.PITCH_CLASS_NAMES[Analysis.mod12(m)].charAt(0);
-      var oct = Math.floor(m / 12) - 1;
+      var oct = tone ? staffOctave(m, letter, tone.acc) : Math.floor(m / 12) - 1;
       var pos = staffPosByLetter(letter, oct);
       var y = BOTTOM - pos * STEP;
       var p;
@@ -295,7 +299,8 @@
     { label: 'A', pc: 9, pref: 'natural' },
     { label: 'A♯', pc: 10, pref: 'sharp' },
     { label: 'B♭', pc: 10, pref: 'flat' },
-    { label: 'B', pc: 11, pref: 'natural' }
+    { label: 'B', pc: 11, pref: 'natural' },
+    { label: 'C♭', pc: 11, pref: 'flat' }
   ];
 
   function buildScaleSelects() {
@@ -328,7 +333,11 @@
     var spelled = Analysis.spellScaleNames(rootPc, scale.name, pref);
     var desc = Analysis.scaleDescending(rootPc, scale.name, pref);
     var keySig = Analysis.scaleKeySignature(rootPc, scale.name, pref);
-    var allMidis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; }).concat(desc.midis);
+    var rootLetter = spelled.rootName.charAt(0);
+    var rootAccStr = spelled.rootName.length > 1 ? spelled.rootName.slice(1) : '';
+    var rootAccSemis = rootAccStr.charAt(0) === '♯' ? rootAccStr.length : (rootAccStr.charAt(0) === '♭' ? -rootAccStr.length : 0);
+    var rootMidi = 60 + Analysis.LETTER_NATURAL[rootLetter] + rootAccSemis;
+    var allMidis = scale.intervals.map(function (iv) { return rootMidi + iv; }).concat(desc.midis);
     var allNames = spelled.names.concat(desc.names);
     var NS = 'http://www.w3.org/2000/svg';
     var W = 380, STEP = 8, TOP = 2, BOTTOM = 66;
@@ -385,7 +394,10 @@
       var letter = name.charAt(0);
       var acc = name.length > 1 ? name.slice(1) : '';
       var naturalPc = Analysis.LETTER_NATURAL[letter];
-      var oct = Math.floor(m / 12) - 1;
+      var accSemis = 0;
+      if (acc.charAt(0) === '♯') accSemis = acc.length;
+      else if (acc.charAt(0) === '♭') accSemis = -acc.length;
+      var oct = staffOctave(m, letter, accSemis);
       var pos = staffPosByLetter(letter, oct);
       var y = BOTTOM - pos * STEP;
       var X = startX + idx * spacing;

@@ -194,9 +194,9 @@
   var LETTER_NATURAL = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   var SPELL_DEGREE = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
   var SPELL_ROOT_CANDIDATES = {
-    0: [['C', 0]], 1: [['C', 1], ['D', -1]], 2: [['D', 0]], 3: [['D', 1], ['E', -1]],
-    4: [['E', 0]], 5: [['F', 0]], 6: [['F', 1], ['G', -1]], 7: [['G', 0]],
-    8: [['G', 1], ['A', -1]], 9: [['A', 0]], 10: [['A', 1], ['B', -1]], 11: [['B', 0]]
+    0: [['C', 0], ['B', 1]], 1: [['C', 1], ['D', -1]], 2: [['D', 0]], 3: [['D', 1], ['E', -1]],
+    4: [['E', 0], ['F', -1]], 5: [['F', 0], ['E', 1]], 6: [['F', 1], ['G', -1]], 7: [['G', 0]],
+    8: [['G', 1], ['A', -1]], 9: [['A', 0]], 10: [['A', 1], ['B', -1]], 11: [['B', 0], ['C', -1]]
   };
 
   function accidentalString(acc) {
@@ -397,14 +397,18 @@
     var descScale = scaleByName(descScaleName);
     var descAsc = spellScaleNames(rootPc, descScaleName, pref);
     var pc = mod12(rootPc);
+    var rootLetter = descAsc.rootName.charAt(0);
+    var rootAccStr = descAsc.rootName.length > 1 ? descAsc.rootName.slice(1) : '';
+    var rootAcc = rootAccStr.charAt(0) === '♯' ? rootAccStr.length : (rootAccStr.charAt(0) === '♭' ? -rootAccStr.length : 0);
+    var rootMidi = 60 + LETTER_NATURAL[rootLetter] + rootAcc;
     var names = [descAsc.rootName];
-    var midis = [60 + pc + 12];
+    var midis = [rootMidi + 12];
     for (var i = descAsc.names.length - 1; i >= 1; i--) {
       names.push(descAsc.names[i]);
-      midis.push(60 + pc + descScale.intervals[i]);
+      midis.push(rootMidi + descScale.intervals[i]);
     }
     names.push(descAsc.rootName);
-    midis.push(60 + pc);
+    midis.push(rootMidi);
     return { names: names, midis: midis, scaleName: descScaleName };
   }
 
@@ -953,6 +957,9 @@
     check('音阶 C羽调式燕乐', spellScaleNames(0, '羽调式（燕乐）').names.join(' '), 'C D♭ E♭ F G A♭ B♭');
     check('音阶 D♭自然大调(强制降)', spellScaleNames(1, '自然大调', 'flat').names.join(' '), 'D♭ E♭ F G♭ A♭ B♭ C');
     check('音阶 C♯自然大调(强制升)', spellScaleNames(1, '自然大调', 'sharp').names.join(' '), 'C♯ D♯ E♯ F♯ G♯ A♯ B♯');
+    check('音阶 C♭自然大调(强制降)', spellScaleNames(11, '自然大调', 'flat').names.join(' '), 'C♭ D♭ E♭ F♭ G♭ A♭ B♭');
+    check('和弦拼写 C♭大三', spellChordToneNames(11, '大三和弦', 'C♭').join(' '), 'C♭ E♭ G♭');
+    check('和弦拼写 B♯大三', spellChordToneNames(0, '大三和弦', 'B♯').join(' '), 'B♯ D♯♯ F♯♯');
     check('音阶结构 雅乐宫', scaleStructure('宫调式（雅乐）').join('、'), '大二度、大二度、大二度、小二度、大二度、大二度、小二度');
     check('音阶结构 燕乐宫', scaleStructure('宫调式（燕乐）').join('、'), '大二度、大二度、小二度、大二度、大二度、小二度、大二度');
     check('音阶结构 自然大调', scaleStructure('自然大调').join('、'), '大二度、大二度、小二度、大二度、大二度、大二度、小二度');
@@ -960,6 +967,7 @@
     check('音阶下行 C旋律大调', scaleDescending(0, '旋律大调').names.join(' '), 'C B A G F E D C');
     check('音阶下行 C多利亚', scaleDescending(0, '多利亚 Dorian').names.join(' '), 'C B♭ A G F E♭ D C');
     check('音阶下行midi G自然大调', scaleDescending(7, '自然大调').midis.join(','), '79,78,76,74,72,71,69,67');
+    check('音阶下行midi C♭自然大调', scaleDescending(11, '自然大调', 'flat').midis.join(','), '71,70,68,66,64,63,61,59');
     check('音阶下行midi G旋律小调', scaleDescending(7, '旋律小调').midis.join(','), '79,77,75,74,72,70,69,67');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
