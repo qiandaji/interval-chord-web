@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.6.0';
+  var APP_VERSION = '1.7.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -374,6 +374,12 @@
     }
     var startX = sigX + sigCount * 9 + 14;
     var spacing = Math.min(29, Math.floor((352 - startX) / (allMidis.length - 1)));
+    var ascAccByLetter = {};
+    spelled.names.forEach(function (n) {
+      var l = n.charAt(0);
+      var a = n.length > 1 ? n.slice(1) : '';
+      if (a) ascAccByLetter[l] = a;
+    });
     allMidis.forEach(function (m, idx) {
       var name = allNames[idx];
       var letter = name.charAt(0);
@@ -402,6 +408,11 @@
       if (acc === '♯' || acc === '♭') showAcc = inSig ? '' : acc;
       else if (acc === '♯♯' || acc === '♭♭') showAcc = acc;
       else showAcc = inSig ? '♮' : '';
+      var isDesc = idx >= spelled.names.length;
+      if (isDesc && acc === '' && !showAcc) {
+        var ascAcc = ascAccByLetter[letter] || '';
+        if (ascAcc.indexOf('♯') !== -1 || ascAcc.indexOf('♭') !== -1) showAcc = '♮';
+      }
       if (showAcc) {
         var at = document.createElementNS(NS, 'text');
         at.setAttribute('x', String(X - 18));

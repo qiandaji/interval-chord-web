@@ -401,7 +401,7 @@
     var midis = [60 + pc + 12];
     for (var i = descAsc.names.length - 1; i >= 1; i--) {
       names.push(descAsc.names[i]);
-      midis.push(60 + mod12(pc + descScale.intervals[i]));
+      midis.push(60 + pc + descScale.intervals[i]);
     }
     names.push(descAsc.rootName);
     midis.push(60 + pc);
@@ -959,6 +959,8 @@
     check('音阶下行 C旋律小调', scaleDescending(0, '旋律小调').names.join(' '), 'C B♭ A♭ G F E♭ D C');
     check('音阶下行 C旋律大调', scaleDescending(0, '旋律大调').names.join(' '), 'C B A G F E D C');
     check('音阶下行 C多利亚', scaleDescending(0, '多利亚 Dorian').names.join(' '), 'C B♭ A G F E♭ D C');
+    check('音阶下行midi G自然大调', scaleDescending(7, '自然大调').midis.join(','), '79,78,76,74,72,71,69,67');
+    check('音阶下行midi G旋律小调', scaleDescending(7, '旋律小调').midis.join(','), '79,77,75,74,72,70,69,67');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
 
