@@ -272,8 +272,8 @@
     { name: '自然小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '和声大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 8, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '和声小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 8, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
-    { name: '旋律大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], note: '上行；下行同自然大调' },
-    { name: '旋律小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], note: '上行；下行同自然小调' },
+    { name: '旋律大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], descendingScale: '自然大调' },
+    { name: '旋律小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], descendingScale: '自然小调' },
     { name: '伊奥尼亚 Ionian', group: '中古调式', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '多利亚 Dorian', group: '中古调式', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '弗里几亚 Phrygian', group: '中古调式', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
@@ -342,6 +342,24 @@
     }
     steps.push(12 - scale.intervals[scale.intervals.length - 1]);
     return steps.map(intervalNameFromSemitones);
+  }
+
+  function scaleDescending(rootPc, scaleName) {
+    var scale = scaleByName(scaleName);
+    if (!scale) return { names: [], midis: [] };
+    var descScaleName = scale.descendingScale || scale.name;
+    var descScale = scaleByName(descScaleName);
+    var descAsc = spellScaleNames(rootPc, descScaleName);
+    var pc = mod12(rootPc);
+    var names = [descAsc.rootName];
+    var midis = [60 + pc + 12];
+    for (var i = descAsc.names.length - 1; i >= 1; i--) {
+      names.push(descAsc.names[i]);
+      midis.push(60 + mod12(pc + descScale.intervals[i]));
+    }
+    names.push(descAsc.rootName);
+    midis.push(60 + pc);
+    return { names: names, midis: midis, scaleName: descScaleName };
   }
 
   function parseNote(text) {
@@ -661,6 +679,7 @@
     SCALES: SCALES,
     spellScaleNames: spellScaleNames,
     scaleStructure: scaleStructure,
+    scaleDescending: scaleDescending,
     parseNote: parseNote,
     intervalNameFromSemitones: intervalNameFromSemitones,
     intervalBetween: intervalBetween,
@@ -789,6 +808,9 @@
     check('音阶 C羽调式七声', spellScaleNames(0, '羽调式（七声清乐）').names.join(' '), 'C D E♭ F G A♭ B♭');
     check('音阶 C变宫调式七声', spellScaleNames(0, '变宫调式（七声清乐）').names.join(' '), 'C D♭ E♭ F G♭ A♭ B♭');
     check('音阶结构 自然大调', scaleStructure('自然大调').join('、'), '大二度、大二度、小二度、大二度、大二度、大二度、小二度');
+    check('音阶下行 C旋律小调', scaleDescending(0, '旋律小调').names.join(' '), 'C B♭ A♭ G F E♭ D C');
+    check('音阶下行 C旋律大调', scaleDescending(0, '旋律大调').names.join(' '), 'C B A G F E D C');
+    check('音阶下行 C多利亚', scaleDescending(0, '多利亚 Dorian').names.join(' '), 'C B♭ A G F E♭ D C');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
 

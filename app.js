@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.2.0';
+  var APP_VERSION = '1.3.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -305,35 +305,37 @@
 
   function renderScaleStaff(box, rootPc, scale) {
     var spelled = Analysis.spellScaleNames(rootPc, scale.name);
-    var midis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; });
+    var desc = Analysis.scaleDescending(rootPc, scale.name);
+    var allMidis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; }).concat(desc.midis);
+    var allNames = spelled.names.concat(desc.names);
     var NS = 'http://www.w3.org/2000/svg';
-    var W = 230, STEP = 7, TOP = 2, BOTTOM = 58;
+    var W = 380, STEP = 8, TOP = 2, BOTTOM = 66;
     var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 -18 ' + W + ' 96');
-    svg.setAttribute('class', 'staff-svg');
+    svg.setAttribute('viewBox', '0 -36 ' + W + ' 132');
+    svg.setAttribute('class', 'staff-svg staff-svg-lg');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', spelled.rootName + ' ' + scale.name + ' 五线谱');
+    svg.setAttribute('aria-label', spelled.rootName + ' ' + scale.name + ' 上行下行五线谱');
     for (var i = 0; i < 5; i++) {
       var line = document.createElementNS(NS, 'line');
-      line.setAttribute('x1', '24');
-      line.setAttribute('x2', String(W - 12));
+      line.setAttribute('x1', '36');
+      line.setAttribute('x2', String(W - 16));
       line.setAttribute('y1', String(TOP + i * 2 * STEP));
       line.setAttribute('y2', String(TOP + i * 2 * STEP));
       line.setAttribute('stroke', '#1f2430');
-      line.setAttribute('stroke-width', '1');
+      line.setAttribute('stroke-width', '1.2');
       svg.appendChild(line);
     }
     var clef = document.createElementNS(NS, 'text');
-    clef.setAttribute('x', '28');
-    clef.setAttribute('y', '46');
-    clef.setAttribute('font-size', '30');
+    clef.setAttribute('x', '42');
+    clef.setAttribute('y', '58');
+    clef.setAttribute('font-size', '40');
     clef.setAttribute('font-family', 'serif');
     clef.textContent = '𝄞';
     svg.appendChild(clef);
-    var spacing = scale.intervals.length > 5 ? 25 : 30;
-    var startX = 58;
-    midis.forEach(function (m, idx) {
-      var name = spelled.names[idx];
+    var spacing = Math.min(29, Math.floor(290 / (allMidis.length - 1)));
+    var startX = 64;
+    allMidis.forEach(function (m, idx) {
+      var name = allNames[idx];
       var letter = name.charAt(0);
       var acc = name.length > 1 ? name.slice(1) : '';
       var oct = Math.floor(m / 12) - 1;
@@ -346,27 +348,37 @@
       function drawLedger(lp) {
         var ly = BOTTOM - lp * STEP;
         var l = document.createElementNS(NS, 'line');
-        l.setAttribute('x1', String(X - 10));
-        l.setAttribute('x2', String(X + 10));
+        l.setAttribute('x1', String(X - 12));
+        l.setAttribute('x2', String(X + 12));
         l.setAttribute('y1', String(ly));
         l.setAttribute('y2', String(ly));
         l.setAttribute('stroke', '#1f2430');
-        l.setAttribute('stroke-width', '1');
+        l.setAttribute('stroke-width', '1.2');
         svg.appendChild(l);
       }
       if (acc) {
         var at = document.createElementNS(NS, 'text');
-        at.setAttribute('x', String(X - 16));
-        at.setAttribute('y', String(y + 4));
-        at.setAttribute('font-size', '13');
+        at.setAttribute('x', String(X - 18));
+        at.setAttribute('y', String(y + 5));
+        at.setAttribute('font-size', '15');
+        at.setAttribute('font-family', 'serif');
         at.textContent = acc;
         svg.appendChild(at);
       }
+      var stemUp = pos < 4;
+      var stem = document.createElementNS(NS, 'line');
+      stem.setAttribute('x1', String(X + (stemUp ? 9 : -9)));
+      stem.setAttribute('y1', String(y));
+      stem.setAttribute('x2', String(X + (stemUp ? 9 : -9)));
+      stem.setAttribute('y2', String(y + (stemUp ? -30 : 30)));
+      stem.setAttribute('stroke', '#1f2430');
+      stem.setAttribute('stroke-width', '1.8');
+      svg.appendChild(stem);
       var head = document.createElementNS(NS, 'ellipse');
       head.setAttribute('cx', String(X));
       head.setAttribute('cy', String(y));
-      head.setAttribute('rx', '8');
-      head.setAttribute('ry', '5.5');
+      head.setAttribute('rx', '10');
+      head.setAttribute('ry', '7');
       head.setAttribute('fill', idx === 0 ? '#ff9e40' : '#1f2430');
       svg.appendChild(head);
     });
@@ -382,12 +394,21 @@
     Analysis.SCALES.forEach(function (s) { if (s.name === scaleTypeName) scale = s; });
     if (!scale) return;
     var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name);
+    var desc = Analysis.scaleDescending(scaleRootPc, scale.name);
     var steps = Analysis.scaleStructure(scale.name);
+    var descScaleName = desc.scaleName || scale.name;
+    var descSteps = descScaleName === scale.name ? steps : Analysis.scaleStructure(descScaleName);
+    var structureText;
+    if (descScaleName === scale.name) {
+      structureText = '；音程结构：' + steps.join('、');
+    } else {
+      structureText = '；上行音程结构：' + steps.join('、') + '；下行音程结构：' + descSteps.join('、');
+    }
     var degreeText = '';
     if (scale.degreeNames) {
       degreeText = '；音级：' + scale.degreeNames.map(function (dn, i) { return dn + '=' + spelled.names[i]; }).join('、');
     }
-    resBox.textContent = spelled.rootName + ' ' + scale.name + '：' + spelled.names.join(' ') + '；音程结构：' + steps.join('、') + (scale.note ? '（' + scale.note + '）' : '') + degreeText;
+    resBox.textContent = spelled.rootName + ' ' + scale.name + '：上行 ' + spelled.names.join(' ') + '；下行 ' + desc.names.join(' ') + structureText + degreeText;
     renderScaleStaff(staffBox, scaleRootPc, scale);
   }
 
