@@ -410,6 +410,7 @@
     lookupMode = mode;
     $('mode-symbol').classList.toggle('active', mode === 'symbol');
     $('mode-roman').classList.toggle('active', mode === 'roman');
+    $('lookup-key-row').classList.toggle('hidden', mode !== 'roman');
     lookupClear();
   }
 
