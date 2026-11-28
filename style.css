@@ -78,6 +78,15 @@ button.primary:hover:not(:disabled) { background: #245cd0; }
 .analysis-block .label { font-weight: 600; color: var(--muted); }
 #note-set { margin-bottom: 10px; }
 #chord { font-weight: 700; font-size: 17px; }
+#key-select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.lookup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.lookup-row label { font-weight: 600; color: var(--muted); min-width: 76px; }
+.lookup-row input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; flex: 1; min-width: 220px; max-width: 360px; }
+.lookup-result { min-height: 22px; margin: 2px 0 10px; font-size: 14px; }
+.lookup-result.error { color: var(--danger); font-weight: 600; }
+#chord-symbol { font-weight: 700; font-size: 16px; }
+#chord-roman { font-weight: 600; }
+#chord-resolution { color: #0b6e4f; font-size: 14px; }
 @media (max-width: 640px) {
   main { padding: 10px; }
   .card { padding: 12px; }

@@ -11,6 +11,7 @@
   var YIN_THRESHOLD = 0.12;
 
   var currentNotes = [];   // 按加入顺序保存的 MIDI 音高
+  var currentKey = null;  // 级数标记所用调性
   var currentMidi = null;  // 麦克风当前识别音（取整到半音）
   var currentFreq = null;  // 麦克风当前识别频率
   var audioCtx = null;
@@ -73,7 +74,8 @@
 
   // ---------- 音符集合 ----------
   function addNote(midi) {
-    currentNotes.push(midi);
+    var idx = currentNotes.indexOf(midi);
+    if (idx !== -1) { currentNotes.splice(idx, 1); } else { currentNotes.push(midi); }
     refreshKeys();
     renderAnalysis();
   }
@@ -96,9 +98,15 @@
     var setBox = $('note-set');
     var intBox = $('intervals');
     var chordBox = $('chord');
+    var symBox = $('chord-symbol');
+    var romanBox = $('chord-roman');
+    var resBox = $('chord-resolution');
     clearChildren(setBox);
     clearChildren(intBox);
     clearChildren(chordBox);
+    clearChildren(symBox);
+    clearChildren(romanBox);
+    clearChildren(resBox);
     if (currentNotes.length === 0) {
       setBox.textContent = '尚未加入音符：点击琴键或使用麦克风记录。';
       return;
@@ -122,10 +130,53 @@
     }
 
     if (currentNotes.length >= 3) {
+      var chordInfo = Analysis.chordInfo(currentNotes);
       chordBox.textContent = '和弦：' + Analysis.chordDisplayName(currentNotes);
+      if (chordInfo.recognized) {
+        var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
+        symBox.textContent = '和弦标记：' + symbol;
+        romanBox.textContent = '级数（' + (currentKey ? currentKey.name : 'C大调') + '）：' + Analysis.romanNumeralForChord(chordInfo.rootPc, chordInfo.name, currentKey);
+        var res = Analysis.seventhResolution(chordInfo.rootPc, chordInfo.name);
+        if (res) {
+          var targetName = Analysis.PITCH_CLASS_NAMES[res.targetRootPc];
+          var targetSymbol = Analysis.chordSymbol(targetName, res.targetTypeName);
+          var parts = res.moves.map(function (mv) {
+            var from = Analysis.PITCH_CLASS_NAMES[mv.from];
+            var to = Analysis.PITCH_CLASS_NAMES[mv.to];
+            var d = (mv.to - mv.from + 12) % 12;
+            var signed = d > 6 ? d - 12 : d;
+            var semis = Math.abs(signed);
+            if (semis === 0) return from + '→' + to + '(保持)';
+            var dir = signed > 0 ? '上行' : '下行';
+            return from + '→' + to + '(' + dir + Analysis.intervalNameFromSemitones(semis) + ')';
+          });
+          resBox.textContent = '解决：' + symbol + ' → ' + targetSymbol + '（' + res.targetTypeName + '）各音进行：' + parts.join('、') + '（按原位音列）';
+        } else if (chordInfo.name.indexOf('七和弦') !== -1) {
+          resBox.textContent = '解决：无传统解决（非属功能七和弦）';
+        }
+      } else {
+        symBox.textContent = '和弦标记：—';
+        romanBox.textContent = '级数：—';
+      }
     } else {
       chordBox.textContent = '（加入 3 个以上音符后显示和弦性质与转位）';
     }
+  }
+
+  function renderLookupResult(el, result) {
+    clearChildren(el);
+    if (!result) return;
+    if (result.error) {
+      el.textContent = result.error;
+      el.classList.add('error');
+      return;
+    }
+    el.classList.remove('error');
+    var type = Analysis.chordTypeByName(result.typeName);
+    var pcs = type.pcs.map(function (pc) { return Analysis.mod12(pc + result.rootPc); });
+    var noteNames = pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[pc]; });
+    var ints = type.pcs.slice(1).map(function (pc) { return Analysis.intervalNameFromSemitones(pc); }).join('、');
+    el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints;
   }
 
   // ---------- 麦克风：自实现 YIN 音高检测 ----------
@@ -302,6 +353,26 @@
   // ---------- 初始化 ----------
   document.addEventListener('DOMContentLoaded', function () {
     buildPiano();
+    var sel = $('key-select');
+    Analysis.KEYS.forEach(function (k) {
+      var opt = document.createElement('option');
+      opt.value = k.name;
+      opt.textContent = k.name;
+      sel.appendChild(opt);
+    });
+    currentKey = Analysis.findKey(sel.value);
+    sel.addEventListener('change', function () {
+      currentKey = Analysis.findKey(sel.value);
+      renderAnalysis();
+    });
+    $('symbol-btn').addEventListener('click', function () {
+      renderLookupResult($('symbol-result'), Analysis.parseSymbol($('symbol-input').value));
+    });
+    $('roman-btn').addEventListener('click', function () {
+      renderLookupResult($('roman-result'), Analysis.parseRomanNumeral($('roman-input').value, currentKey));
+    });
+    $('symbol-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('symbol-btn').click(); });
+    $('roman-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('roman-btn').click(); });
     $('clear-btn').addEventListener('click', clearNotes);
     $('mic-start-btn').addEventListener('click', startMic);
     $('mic-record-btn').addEventListener('click', recordCurrentNote);

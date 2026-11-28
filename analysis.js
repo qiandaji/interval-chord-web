@@ -42,6 +42,88 @@
 
   var INVERSION_NAMES = ['原位', '第一转位', '第二转位', '第三转位'];
 
+  // 和弦记号后缀（C、Cm、C7、Cmaj7 这类标记）
+  var CHORD_SYMBOL_SUFFIX = {
+    '大三和弦': '',
+    '小三和弦': 'm',
+    '增三和弦': '+',
+    '减三和弦': 'dim',
+    '挂二和弦': 'sus2',
+    '挂四和弦': 'sus4',
+    '大七和弦': 'maj7',
+    '小七和弦': 'm7',
+    '属七和弦': '7',
+    '减七和弦': 'dim7',
+    '半减七和弦': 'm7♭5',
+    '小大七和弦': 'mM7',
+    '增大七和弦': '+M7'
+  };
+
+  // 级数标记：音级基础 + 质量后缀（小调采用和声小调）
+  var ROMAN_DEGREE_BASE = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var ROMAN_QUALITY_SUFFIX = {
+    '大三和弦': '',
+    '小三和弦': '',
+    '增三和弦': '+',
+    '减三和弦': '°',
+    '挂二和弦': 'sus2',
+    '挂四和弦': 'sus4',
+    '大七和弦': 'maj7',
+    '小七和弦': '7',
+    '属七和弦': '7',
+    '减七和弦': '°7',
+    '半减七和弦': 'ø7',
+    '小大七和弦': 'maj7',
+    '增大七和弦': '+maj7'
+  };
+  var ROMAN_LOWERCASE = { '小三和弦': 1, '减三和弦': 1, '小七和弦': 1, '减七和弦': 1, '半减七和弦': 1, '小大七和弦': 1 };
+
+  var MAJOR_KEYS = [
+    { name: 'C大调', tonic: 0, mode: 'major' },
+    { name: 'D♭大调', tonic: 1, mode: 'major' },
+    { name: 'D大调', tonic: 2, mode: 'major' },
+    { name: 'E♭大调', tonic: 3, mode: 'major' },
+    { name: 'E大调', tonic: 4, mode: 'major' },
+    { name: 'F大调', tonic: 5, mode: 'major' },
+    { name: 'F♯大调', tonic: 6, mode: 'major' },
+    { name: 'G大调', tonic: 7, mode: 'major' },
+    { name: 'A♭大调', tonic: 8, mode: 'major' },
+    { name: 'A大调', tonic: 9, mode: 'major' },
+    { name: 'B♭大调', tonic: 10, mode: 'major' },
+    { name: 'B大调', tonic: 11, mode: 'major' }
+  ];
+  var MINOR_KEYS = [
+    { name: 'C小调', tonic: 0, mode: 'minor' },
+    { name: 'C♯小调', tonic: 1, mode: 'minor' },
+    { name: 'D小调', tonic: 2, mode: 'minor' },
+    { name: 'E♭小调', tonic: 3, mode: 'minor' },
+    { name: 'E小调', tonic: 4, mode: 'minor' },
+    { name: 'F小调', tonic: 5, mode: 'minor' },
+    { name: 'F♯小调', tonic: 6, mode: 'minor' },
+    { name: 'G小调', tonic: 7, mode: 'minor' },
+    { name: 'G♯小调', tonic: 8, mode: 'minor' },
+    { name: 'A小调', tonic: 9, mode: 'minor' },
+    { name: 'B♭小调', tonic: 10, mode: 'minor' },
+    { name: 'B小调', tonic: 11, mode: 'minor' }
+  ];
+  var KEYS = MAJOR_KEYS.concat(MINOR_KEYS);
+  var MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
+  var HARMONIC_MINOR_SCALE = [0, 2, 3, 5, 7, 8, 11];
+
+  function keyScale(key) {
+    return key && key.mode === 'minor' ? HARMONIC_MINOR_SCALE : MAJOR_SCALE;
+  }
+
+  function findKey(name) {
+    for (var i = 0; i < KEYS.length; i++) if (KEYS[i].name === name) return KEYS[i];
+    return KEYS[0];
+  }
+
+  function chordTypeByName(name) {
+    for (var i = 0; i < CHORD_TYPES.length; i++) if (CHORD_TYPES[i].name === name) return CHORD_TYPES[i];
+    return null;
+  }
+
   function mod12(n) { return ((n % 12) + 12) % 12; }
 
   function midiToNote(midi) {
@@ -153,6 +235,146 @@
     return info.name + '(' + info.inversion + ')';
   }
 
+  function chordSymbol(rootName, typeName) {
+    var suffix = CHORD_SYMBOL_SUFFIX[typeName];
+    if (typeof suffix === 'undefined') return rootName;
+    return rootName + suffix;
+  }
+
+  function romanNumeralForChord(rootPc, typeName, key) {
+    if (rootPc === null || rootPc === undefined || typeof CHORD_SYMBOL_SUFFIX[typeName] === 'undefined') return '';
+    var scale = keyScale(key);
+    var tonic = key ? mod12(key.tonic) : 0;
+    var degree = 0;
+    var accidental = '';
+    var bestDist = 99;
+    for (var i = 0; i < 7; i++) {
+      var delta = mod12(rootPc - (tonic + scale[i]));
+      var dist = delta > 6 ? delta - 12 : delta;
+      var absd = Math.abs(dist);
+      if (absd < bestDist || (absd === bestDist && dist === -1)) {
+        bestDist = absd;
+        degree = i;
+        accidental = dist === 1 ? '♯' : (dist === -1 ? '♭' : '');
+      }
+    }
+    var base = ROMAN_DEGREE_BASE[degree];
+    var suffix = ROMAN_QUALITY_SUFFIX[typeName] || '';
+    if (ROMAN_LOWERCASE[typeName]) base = base.toLowerCase();
+    return accidental + base + suffix;
+  }
+
+  function nearestTargetPc(pc, targetPcs) {
+    var best = targetPcs[0];
+    var bestAbs = 99;
+    var bestSigned = 0;
+    for (var i = 0; i < targetPcs.length; i++) {
+      var delta = mod12(targetPcs[i] - pc);
+      var signed = delta > 6 ? delta - 12 : delta;
+      var absd = Math.abs(signed);
+      if (absd < bestAbs || (absd === bestAbs && signed < bestSigned)) {
+        bestAbs = absd;
+        bestSigned = signed;
+        best = targetPcs[i];
+      }
+    }
+    return mod12(best);
+  }
+
+  function seventhResolution(rootPc, typeName) {
+    if (rootPc === null || rootPc === undefined) return null;
+    var defs = {
+      '属七和弦': { targetRoot: 5, targetType: '大三和弦', canonical: [{ from: 0, to: 5 }, { from: 4, to: 5 }, { from: 7, to: 5 }, { from: 10, to: 9 }] },
+      '减七和弦': { targetRoot: 1, targetType: '大三和弦', nearest: true },
+      '半减七和弦': { targetRoot: 5, targetType: '大三和弦', nearest: true }
+    };
+    var def = defs[typeName];
+    if (!def) return null;
+    var type = chordTypeByName(typeName);
+    var targetRootPc = mod12(rootPc + def.targetRoot);
+    var targetPcs = [mod12(targetRootPc), mod12(targetRootPc + 4), mod12(targetRootPc + 7)];
+    var moves;
+    if (def.canonical) {
+      moves = def.canonical.map(function (mv) {
+        return { from: mod12(rootPc + mv.from), to: mod12(rootPc + mv.to) };
+      });
+    } else {
+      moves = type.pcs.map(function (pc) {
+        return { from: mod12(rootPc + pc), to: nearestTargetPc(mod12(rootPc + pc), targetPcs) };
+      });
+    }
+    return { targetRootPc: targetRootPc, targetTypeName: def.targetType, moves: moves };
+  }
+
+  var SYMBOL_SUFFIX_ALIASES = [
+    { re: /^(m|min)$/, type: '小三和弦' },
+    { re: /^(\+|aug|Aug)$/, type: '增三和弦' },
+    { re: /^(dim|°|o)$/, type: '减三和弦' },
+    { re: /^(sus2|Sus2)$/, type: '挂二和弦' },
+    { re: /^(sus4|Sus4)$/, type: '挂四和弦' },
+    { re: /^(maj7|Maj7|M7|Δ7|Δ|ma7)$/, type: '大七和弦' },
+    { re: /^(m7|min7)$/, type: '小七和弦' },
+    { re: /^7$/, type: '属七和弦' },
+    { re: /^(dim7|°7|o7)$/, type: '减七和弦' },
+    { re: /^(m7b5|m7♭5|m7-5|ø7|ø)$/, type: '半减七和弦' },
+    { re: /^(mM7|mMaj7|mΔ7|minmaj7|minMaj7)$/, type: '小大七和弦' },
+    { re: /^(\+M7|augM7|maj7\+5|maj7#5|maj7♯5|Δ7\+5)$/, type: '增大七和弦' }
+  ];
+
+  function parseSymbol(text) {
+    if (typeof text !== 'string') return null;
+    var m = text.trim().match(/^([A-Ga-g])([#♯b♭]?)\s*(.*)$/);
+    if (!m) return { error: '无法解析：请使用如 C、Cm7、Cmaj7、B♭7 的记号' };
+    var base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+    var acc = (m[2] === '#' || m[2] === '♯') ? 1 : ((m[2] === 'b' || m[2] === '♭') ? -1 : 0);
+    var rootPc = mod12(base + acc);
+    var rootName = PITCH_CLASS_NAMES[rootPc];
+    var symbolRoot = m[1].toUpperCase() + (acc === 1 ? '♯' : (acc === -1 ? '♭' : ''));
+    var suffix = m[3].replace(/\s+/g, '');
+    var typeName = null;
+    if (suffix === '') {
+      typeName = '大三和弦';
+    } else if (Object.prototype.hasOwnProperty.call(CHORD_SYMBOL_SUFFIX, suffix)) {
+      typeName = suffix;
+    } else {
+      for (var i = 0; i < SYMBOL_SUFFIX_ALIASES.length; i++) {
+        if (SYMBOL_SUFFIX_ALIASES[i].re.test(suffix)) { typeName = SYMBOL_SUFFIX_ALIASES[i].type; break; }
+      }
+    }
+    if (!typeName) return { error: '无法识别的和弦后缀：' + m[3] };
+    return { rootPc: rootPc, rootName: rootName, typeName: typeName, symbol: chordSymbol(symbolRoot, typeName) };
+  }
+
+  function parseRomanNumeral(text, key) {
+    if (typeof text !== 'string') return null;
+    var t = text.trim().replace(/\s+/g, '');
+    var m = t.match(/^([#♯b♭]?)(III|VII|II|IV|VI|I|V|iii|vii|ii|iv|vi|i|v)(.*)$/);
+    if (!m) return { error: '无法解析：请使用如 V7、ii、♭VII 的级数' };
+    var acc = (m[1] === '#' || m[1] === '♯') ? 1 : ((m[1] === 'b' || m[1] === '♭') ? -1 : 0);
+    var roman = m[2];
+    var isLower = roman === roman.toLowerCase() && roman !== roman.toUpperCase();
+    var degreeValue = { I: 0, II: 1, III: 2, IV: 3, V: 4, VI: 5, VII: 6 }[roman.toUpperCase()];
+    var suffix = m[3];
+    var typeName = null;
+    if (suffix === '') typeName = isLower ? '小三和弦' : '大三和弦';
+    else if (suffix === '+') typeName = '增三和弦';
+    else if (suffix === '°') typeName = '减三和弦';
+    else if (suffix === 'sus2') typeName = '挂二和弦';
+    else if (suffix === 'sus4') typeName = '挂四和弦';
+    else if (suffix === '7') typeName = isLower ? '小七和弦' : '属七和弦';
+    else if (suffix === 'maj7' || suffix === 'M7' || suffix === 'Δ7') typeName = isLower ? '小大七和弦' : '大七和弦';
+    else if (suffix === '°7' || suffix === 'o7') typeName = '减七和弦';
+    else if (suffix === 'ø7' || suffix === 'ø') typeName = '半减七和弦';
+    else if (suffix === '+maj7' || suffix === '+M7' || suffix === 'maj7♯5' || suffix === 'maj7#5') typeName = '增大七和弦';
+    else if (suffix === 'm7' || suffix === '-7') typeName = '小七和弦';
+    if (!typeName) return { error: '无法识别的级数后缀：' + m[3] };
+    var scale = keyScale(key);
+    var tonic = key ? mod12(key.tonic) : 0;
+    var rootPc = mod12(tonic + scale[degreeValue] + acc);
+    var rootName = PITCH_CLASS_NAMES[rootPc];
+    return { rootPc: rootPc, rootName: rootName, typeName: typeName, symbol: chordSymbol(rootName, typeName) };
+  }
+
   var Analysis = {
     PITCH_CLASS_NAMES: PITCH_CLASS_NAMES,
     INTERVAL_TABLE: INTERVAL_TABLE,
@@ -166,7 +388,18 @@
     frequencyToMidi: frequencyToMidi,
     midiToFrequency: midiToFrequency,
     chordInfo: chordInfo,
-    chordDisplayName: chordDisplayName
+    chordDisplayName: chordDisplayName,
+    CHORD_SYMBOL_SUFFIX: CHORD_SYMBOL_SUFFIX,
+    KEYS: KEYS,
+    MAJOR_SCALE: MAJOR_SCALE,
+    HARMONIC_MINOR_SCALE: HARMONIC_MINOR_SCALE,
+    findKey: findKey,
+    chordTypeByName: chordTypeByName,
+    chordSymbol: chordSymbol,
+    romanNumeralForChord: romanNumeralForChord,
+    seventhResolution: seventhResolution,
+    parseSymbol: parseSymbol,
+    parseRomanNumeral: parseRomanNumeral
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = Analysis;
@@ -237,6 +470,55 @@
     // ---- 显示名 ----
     check('显示名 C+E+G', chordDisplayName([60, 64, 67]), '大三和弦(原位)');
     check('显示名 无法识别', chordDisplayName([60, 61, 62]), '无法识别：C4 C♯4 D4');
+
+    // ---- 和弦记号 ----
+    check('记号 C大三', chordSymbol('C', '大三和弦'), 'C');
+    check('记号 Am7', chordSymbol('A', '小七和弦'), 'Am7');
+    check('记号 Bm7♭5', chordSymbol('B', '半减七和弦'), 'Bm7♭5');
+    check('记号 C+M7', chordSymbol('C', '增大七和弦'), 'C+M7');
+
+    // ---- 级数标记 ----
+    var cMajor = { tonic: 0, mode: 'major' };
+    var aMinor = { tonic: 9, mode: 'minor' };
+    check('级数 C大三/C大调', romanNumeralForChord(0, '大三和弦', cMajor), 'I');
+    check('级数 Dm7/C大调', romanNumeralForChord(2, '小七和弦', cMajor), 'ii7');
+    check('级数 G7/C大调', romanNumeralForChord(7, '属七和弦', cMajor), 'V7');
+    check('级数 D♭大三/C大调', romanNumeralForChord(1, '大三和弦', cMajor), '♭II');
+    check('级数 B减三/C大调', romanNumeralForChord(11, '减三和弦', cMajor), 'vii°');
+    check('级数 E大三/A小调', romanNumeralForChord(4, '大三和弦', aMinor), 'V');
+    check('级数 G♯减三/A小调', romanNumeralForChord(8, '减三和弦', aMinor), 'vii°');
+
+    // ---- 记号反查 ----
+    var ps1 = parseSymbol('Cmaj7');
+    check('反查 Cmaj7 根音', ps1.rootPc, 0);
+    check('反查 Cmaj7 类型', ps1.typeName, '大七和弦');
+    var ps2 = parseSymbol('Bb7');
+    check('反查 Bb7 根音', ps2.rootPc, 10);
+    check('反查 Bb7 类型', ps2.typeName, '属七和弦');
+    check('反查 Bb7 记号', ps2.symbol, 'B♭7');
+    var ps3 = parseSymbol('C大三和弦');
+    check('反查 中文记号 类型', ps3.typeName, '大三和弦');
+    var ps4 = parseSymbol('Am7');
+    check('反查 Am7 类型', ps4.typeName, '小七和弦');
+    var psBad = parseSymbol('H7');
+    check('反查 非法记号返回error', !!psBad.error, true);
+
+    // ---- 级数反查 ----
+    var pr1 = parseRomanNumeral('V7', cMajor);
+    check('级数反查 V7 根音', pr1.rootPc, 7);
+    check('级数反查 V7 类型', pr1.typeName, '属七和弦');
+    var pr2 = parseRomanNumeral('ii', cMajor);
+    check('级数反查 ii 根音', pr2.rootPc, 2);
+    check('级数反查 ii 类型', pr2.typeName, '小三和弦');
+    var pr3 = parseRomanNumeral('♭VII', cMajor);
+    check('级数反查 ♭VII 根音', pr3.rootPc, 10);
+    check('级数反查 ♭VII 类型', pr3.typeName, '大三和弦');
+
+    // ---- 七和弦解决 ----
+    var res = seventhResolution(7, '属七和弦');
+    check('解决 属七目标根音', res.targetRootPc, 0);
+    check('解决 属七移动数', res.moves.length, 4);
+    check('解决 大七无传统解决', seventhResolution(0, '大七和弦'), null);
 
     var passCount = results.filter(function (ok) { return ok; }).length;
     console.log('---');

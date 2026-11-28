@@ -13,10 +13,42 @@
 </header>
 <main>
   <section class="card">
+    <h2>分析结果</h2>
+    <div class="mode-controls">
+      <label for="key-select">调性：</label>
+      <select id="key-select"></select>
+      <span class="hint">级数标记与级数反查按此调计算（小调采用和声小调）</span>
+    </div>
+    <div id="note-set" class="analysis-block"></div>
+    <div id="intervals" class="analysis-block"></div>
+    <div id="chord" class="analysis-block"></div>
+    <div id="chord-symbol" class="analysis-block"></div>
+    <div id="chord-roman" class="analysis-block"></div>
+    <div id="chord-resolution" class="analysis-block"></div>
+  </section>
+
+  <section class="card">
+    <h2>和弦标记反查</h2>
+    <div class="lookup-row">
+      <label for="symbol-input">和弦记号</label>
+      <input id="symbol-input" type="text" placeholder="如 C、Am7、Cmaj7、B♭7、Cdim7" autocomplete="off">
+      <button id="symbol-btn" type="button">反查</button>
+    </div>
+    <div id="symbol-result" class="lookup-result"></div>
+    <div class="lookup-row">
+      <label for="roman-input">级数标记</label>
+      <input id="roman-input" type="text" placeholder="如 V7、ii、♭VII、vii°7" autocomplete="off">
+      <button id="roman-btn" type="button">反查</button>
+    </div>
+    <div id="roman-result" class="lookup-result"></div>
+    <div class="hint">记号支持：C / Cm / C+ / Cdim / Csus2 / Csus4 / Cmaj7 / Cm7 / C7 / Cdim7 / Cm7♭5 / CmM7 / C+M7，也支持中文名（如 C大三和弦）。级数支持：I、ii、V7、♭VII、vii°7 等，按上方调性计算。</div>
+  </section>
+
+  <section class="card">
     <h2>键盘模式</h2>
     <div class="mode-controls">
       <button id="clear-btn" type="button">清空</button>
-      <span class="hint">点击琴键加入音符；退格键删除最后加入的音；琴键范围 C3–C5</span>
+      <span class="hint">点击琴键加入音符；再次点击同一键取消；退格键删除最后加入的音；琴键范围 C3–C5</span>
     </div>
     <div class="piano-wrap">
       <div id="piano" class="piano"></div>
@@ -32,13 +64,6 @@
     </div>
     <div id="mic-status" class="mic-status">未启动。麦克风仅在 localhost（本机）或 HTTPS 安全上下文中可用。</div>
     <div id="mic-pitch" class="mic-pitch">当前音高：—</div>
-  </section>
-
-  <section class="card">
-    <h2>分析结果</h2>
-    <div id="note-set" class="analysis-block"></div>
-    <div id="intervals" class="analysis-block"></div>
-    <div id="chord" class="analysis-block"></div>
   </section>
 </main>
 <script src="analysis.js"></script>
