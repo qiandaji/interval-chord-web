@@ -57,7 +57,6 @@ button.primary:hover:not(:disabled) { background: #245cd0; }
   border-radius: 0 0 4px 4px;
   cursor: pointer;
 }
-.key.white .key-label { display: block; margin-top: 142px; font-size: 12px; color: #4b5563; }
 .key.black {
   position: absolute;
   top: 0;

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.0';
+  var APP_VERSION = '1.0.1';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -40,7 +40,6 @@
     var blacks = [];
     var midi;
     for (midi = KEY_START; midi <= KEY_END; midi++) {
-      var note = Analysis.midiToNote(midi);
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.midi = String(midi);
@@ -49,14 +48,9 @@
         addNote(parseInt(e.currentTarget.dataset.midi, 10));
       });
       if (isBlackKey(midi)) {
-        btn.textContent = note.name;
         btn.style.left = (whiteCount * WHITE_WIDTH - BLACK_WIDTH / 2) + 'px';
         blacks.push(btn);
       } else {
-        var label = document.createElement('span');
-        label.className = 'key-label';
-        label.textContent = note.name;
-        btn.appendChild(label);
         whites.push(btn);
         whiteCount++;
       }
@@ -261,19 +255,13 @@
     var chordMidis = type.pcs.map(function (pc) { return rootMidi + pc; });
     var whiteCount = 0;
     for (var midi = 60; midi <= 83; midi++) {
-      var note = Analysis.midiToNote(midi);
       var inChord = chordMidis.indexOf(midi) !== -1;
       var isRoot = midi === rootMidi;
       var key = document.createElement('div');
       key.className = 'key ' + (isBlackKey(midi) ? 'black' : 'white') + (isRoot ? ' root' : (inChord ? ' selected' : ''));
       if (isBlackKey(midi)) {
-        key.textContent = note.name;
         key.style.left = (whiteCount * WHITE_WIDTH - BLACK_WIDTH / 2) + 'px';
       } else {
-        var label = document.createElement('span');
-        label.className = 'key-label';
-        label.textContent = note.name;
-        key.appendChild(label);
         whiteCount++;
       }
       box.appendChild(key);
