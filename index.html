@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音程/和弦分析器</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>音程/和弦分析器</h1>
+  <p>虚拟键盘 + 麦克风实时音高检测，音程与和弦分析共用同一套逻辑。纯静态、无后端、无外部依赖。</p>
+</header>
+<main>
+  <section class="card">
+    <h2>键盘模式</h2>
+    <div class="mode-controls">
+      <button id="clear-btn" type="button">清空</button>
+      <span class="hint">点击琴键加入音符；退格键删除最后加入的音；琴键范围 C3–C5</span>
+    </div>
+    <div class="piano-wrap">
+      <div id="piano" class="piano"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>麦克风模式</h2>
+    <div class="mode-controls">
+      <button id="mic-start-btn" type="button" class="primary">启动麦克风</button>
+      <button id="mic-record-btn" type="button" disabled>记录当前音</button>
+      <button id="mic-stop-btn" type="button" disabled>停止</button>
+    </div>
+    <div id="mic-status" class="mic-status">未启动。麦克风仅在 localhost（本机）或 HTTPS 安全上下文中可用。</div>
+    <div id="mic-pitch" class="mic-pitch">当前音高：—</div>
+  </section>
+
+  <section class="card">
+    <h2>分析结果</h2>
+    <div id="note-set" class="analysis-block"></div>
+    <div id="intervals" class="analysis-block"></div>
+    <div id="chord" class="analysis-block"></div>
+  </section>
+</main>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
