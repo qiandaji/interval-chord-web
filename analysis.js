@@ -189,6 +189,84 @@
     };
   }
 
+  var LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var LETTER_INDEX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+  var LETTER_NATURAL = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  var SPELL_DEGREE = [0, 1, 1, 2, 2, 3, 4, 4, 4, 5, 6, 6];
+  var SPELL_ROOT_CANDIDATES = {
+    0: [['C', 0]], 1: [['C', 1], ['D', -1]], 2: [['D', 0]], 3: [['D', 1], ['E', -1]],
+    4: [['E', 0]], 5: [['F', 0]], 6: [['F', 1], ['G', -1]], 7: [['G', 0]],
+    8: [['G', 1], ['A', -1]], 9: [['A', 0]], 10: [['A', 1], ['B', -1]], 11: [['B', 0]]
+  };
+
+  function accidentalString(acc) {
+    if (!acc) return '';
+    var s = '';
+    if (acc > 0) { for (var i = 0; i < acc; i++) s += '♯'; }
+    else { for (var j = 0; j < -acc; j++) s += '♭'; }
+    return s;
+  }
+
+  function spellChordSpelling(rootPc, typeName) {
+    var type = chordTypeByName(typeName);
+    if (!type) return null;
+    var pc = mod12(rootPc);
+    var candidates = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
+    var best = null;
+    var bestCost = Infinity;
+    for (var c = 0; c < candidates.length; c++) {
+      var rootLetter = candidates[c][0];
+      var rootAcc = candidates[c][1];
+      var cost = Math.abs(rootAcc);
+      var tones = [];
+      for (var t = 0; t < type.pcs.length; t++) {
+        var interval = type.pcs[t];
+        var letterIdx = ((LETTER_INDEX[rootLetter] + SPELL_DEGREE[interval]) % 7 + 7) % 7;
+        var letter = LETTERS[letterIdx];
+        var natural = LETTER_NATURAL[letter];
+        var target = mod12(pc + interval);
+        var delta = target - natural;
+        var d = ((delta % 12) + 12) % 12;
+        if (d > 6) d -= 12;
+        cost += Math.abs(d);
+        if (Math.abs(d) >= 2) cost += 100;
+        tones.push({ interval: interval, letter: letter, acc: d });
+      }
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = { rootPc: pc, rootLetter: rootLetter, rootAcc: rootAcc, rootName: rootLetter + accidentalString(rootAcc), tones: tones };
+      }
+    }
+    return best;
+  }
+
+  function spellMidiNote(midi, spelling) {
+    if (!spelling) return midiToNote(midi);
+    var pc = mod12(midi);
+    var octave = Math.floor(midi / 12) - 1;
+    var letter = null;
+    var acc = 0;
+    for (var i = 0; i < spelling.tones.length; i++) {
+      if (mod12(spelling.rootPc + spelling.tones[i].interval) === pc) {
+        letter = spelling.tones[i].letter;
+        acc = spelling.tones[i].acc;
+        break;
+      }
+    }
+    if (!letter) {
+      var plain = midiToNote(midi);
+      return plain;
+    }
+    var name = letter + accidentalString(acc) + octave;
+    return { midi: midi, pc: pc, octave: octave, pcName: letter + accidentalString(acc), name: name };
+  }
+
+  function spellChordToneNames(rootPc, typeName) {
+    var sp = spellChordSpelling(rootPc, typeName);
+    if (!sp) return [];
+    return sp.tones.map(function (t) { return t.letter + accidentalString(t.acc); });
+  }
+
   function parseNote(text) {
     if (typeof text !== 'string') return null;
     var m = text.trim().match(/^([A-Ga-g])([#♯b♭]?)(-?[0-9]+)$/);
@@ -252,15 +330,16 @@
         if (match) {
           var tones = type.pcs.map(function (pc) { return mod12(pc + rootPc); });
           var bassIndex = tones.indexOf(bassPc);
+          var spelling = spellChordSpelling(rootPc, type.name);
           return {
             recognized: true,
             name: type.name,
-            rootName: PITCH_CLASS_NAMES[rootPc],
+            rootName: spelling ? spelling.rootName : PITCH_CLASS_NAMES[rootPc],
             rootPc: rootPc,
             inversion: bassIndex >= 0 ? INVERSION_NAMES[bassIndex] : '',
             bassPc: bassPc,
             pcs: pcs,
-            notes: midis.map(midiToNote)
+            notes: midis.map(function (m) { return spellMidiNote(m, spelling); })
           };
         }
       }
@@ -499,6 +578,9 @@
     INVERSION_NAMES: INVERSION_NAMES,
     mod12: mod12,
     midiToNote: midiToNote,
+    spellChordSpelling: spellChordSpelling,
+    spellChordToneNames: spellChordToneNames,
+    accidentalString: accidentalString,
     parseNote: parseNote,
     intervalNameFromSemitones: intervalNameFromSemitones,
     intervalBetween: intervalBetween,
@@ -598,6 +680,16 @@
     check('parseNote E♭4', parseNote('E♭4'), 63);
     check('parseNote Bb4', parseNote('Bb4'), 70);
     check('midiToNote 60 名称', midiToNote(60).name, 'C4');
+    check('拼写 C减三 音名', spellChordToneNames(0, '减三和弦').join(' '), 'C E♭ G♭');
+    check('拼写 C减三 rootName', chordInfo([60, 63, 66]).rootName, 'C');
+    check('拼写 C减三 notes', chordInfo([60, 63, 66]).notes.map(function (n) { return n.name; }).join(' '), 'C4 E♭4 G♭4');
+    check('拼写 Bb属七 音名', spellChordToneNames(10, '属七和弦').join(' '), 'B♭ D F A♭');
+    check('拼写 Bb属七 rootName', chordInfo([58, 62, 65, 68]).rootName, 'B♭');
+    check('拼写 Eb大三 音名', spellChordToneNames(3, '大三和弦').join(' '), 'E♭ G B♭');
+    check('拼写 Db大三 音名', spellChordToneNames(1, '大三和弦').join(' '), 'D♭ F A♭');
+    check('拼写 F#小三 音名', spellChordToneNames(6, '小三和弦').join(' '), 'F♯ A C♯');
+    check('拼写 B大三 音名', spellChordToneNames(11, '大三和弦').join(' '), 'B D♯ F♯');
+    check('拼写 C属七 音名', spellChordToneNames(0, '属七和弦').join(' '), 'C E G B♭');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
 

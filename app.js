@@ -109,7 +109,11 @@
       setBox.textContent = '尚未加入音符：点击琴键或使用麦克风记录。';
       return;
     }
-    var names = currentNotes.map(function (m) { return Analysis.midiToNote(m).name; });
+    var chordInfo = currentNotes.length >= 3 ? Analysis.chordInfo(currentNotes) : null;
+    var names = currentNotes.map(function (m, i) {
+      if (chordInfo && chordInfo.recognized && chordInfo.notes[i]) return chordInfo.notes[i].name;
+      return Analysis.midiToNote(m).name;
+    });
     setBox.textContent = '当前音集合（按加入顺序）：' + names.join('  ');
 
     if (currentNotes.length >= 2) {
@@ -128,7 +132,6 @@
     }
 
     if (currentNotes.length >= 3) {
-      var chordInfo = Analysis.chordInfo(currentNotes);
       chordBox.textContent = '和弦：' + Analysis.chordDisplayName(currentNotes);
       if (chordInfo.recognized) {
         var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
@@ -160,8 +163,10 @@
     }
     el.classList.remove('error');
     var type = Analysis.chordTypeByName(result.typeName);
-    var pcs = type.pcs.map(function (pc) { return Analysis.mod12(pc + result.rootPc); });
-    var noteNames = pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[pc]; });
+    var noteNames = Analysis.spellChordToneNames(result.rootPc, result.typeName);
+    if (!noteNames.length) {
+      noteNames = type.pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[Analysis.mod12(pc + result.rootPc)]; });
+    }
     var ints = type.pcs.slice(1).map(function (pc) { return Analysis.intervalNameFromSemitones(pc); }).join('、');
     el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints + '；记号含义：' + Analysis.chordSymbolExplanation(result.typeName);
     renderLookupStaff(staffBox, result);
@@ -171,16 +176,16 @@
   }
 
   var STAFF_WHITE_IDX = { 0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5, 11: 6 };
+  var STAFF_LETTER_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
 
-  function staffPos(midi) {
-    var pc = Analysis.mod12(midi);
-    var oct = Math.floor(midi / 12) - 1;
-    return oct * 7 + STAFF_WHITE_IDX[pc] - (4 * 7 + 2);
+  function staffPosByLetter(letter, oct) {
+    return oct * 7 + STAFF_LETTER_IDX[letter] - (4 * 7 + 2);
   }
 
   function renderLookupStaff(box, result) {
     var type = Analysis.chordTypeByName(result.typeName);
     if (!type) return;
+    var spelling = Analysis.spellChordSpelling(result.rootPc, result.typeName);
     var rootMidi = 60 + result.rootPc;
     var midis = type.pcs.map(function (pc) { return rootMidi + pc; });
     var NS = 'http://www.w3.org/2000/svg';
@@ -207,8 +212,11 @@
     clef.setAttribute('font-family', 'serif');
     clef.textContent = '𝄞';
     svg.appendChild(clef);
-    midis.forEach(function (m) {
-      var pos = staffPos(m);
+    midis.forEach(function (m, idx) {
+      var tone = spelling && spelling.tones[idx] ? spelling.tones[idx] : null;
+      var letter = tone ? tone.letter : Analysis.PITCH_CLASS_NAMES[Analysis.mod12(m)].charAt(0);
+      var oct = Math.floor(m / 12) - 1;
+      var pos = staffPosByLetter(letter, oct);
       var y = BOTTOM - pos * STEP;
       var p;
       if (pos > 8) { for (p = 10; p <= pos; p += 2) drawLedger(p); }
@@ -224,14 +232,13 @@
         l.setAttribute('stroke-width', '1');
         svg.appendChild(l);
       }
-      var name = Analysis.midiToNote(m).name;
-      var acc = name.charAt(1);
-      if (acc === '♯' || acc === '♭') {
+      var accText = tone ? Analysis.accidentalString(tone.acc) : '';
+      if (accText) {
         var at = document.createElementNS(NS, 'text');
         at.setAttribute('x', String(X - 20));
         at.setAttribute('y', String(y + 4));
         at.setAttribute('font-size', '13');
-        at.textContent = acc;
+        at.textContent = accText;
         svg.appendChild(at);
       }
       var head = document.createElementNS(NS, 'ellipse');
