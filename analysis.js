@@ -286,13 +286,27 @@
     { name: '角调式（五声）', group: '五声调式', intervals: [0, 3, 5, 8, 10], degrees: [0, 2, 3, 5, 6], degreeNames: ['角', '徵', '羽', '宫', '商'] },
     { name: '徵调式（五声）', group: '五声调式', intervals: [0, 2, 5, 7, 9], degrees: [0, 1, 3, 4, 5], degreeNames: ['徵', '羽', '宫', '商', '角'] },
     { name: '羽调式（五声）', group: '五声调式', intervals: [0, 3, 5, 7, 10], degrees: [0, 2, 3, 4, 6], degreeNames: ['羽', '宫', '商', '角', '徵'] },
-    { name: '宫调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['宫', '商', '角', '清角', '徵', '羽', '变宫'] },
-    { name: '商调式（七声清乐）', group: '七声调式', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['商', '角', '清角', '徵', '羽', '变宫', '宫'] },
-    { name: '角调式（七声清乐）', group: '七声调式', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['角', '清角', '徵', '羽', '变宫', '宫', '商'] },
-    { name: '清角调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 6, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['清角', '徵', '羽', '变宫', '宫', '商', '角'] },
-    { name: '徵调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['徵', '羽', '变宫', '宫', '商', '角', '清角'] },
-    { name: '羽调式（七声清乐）', group: '七声调式', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['羽', '变宫', '宫', '商', '角', '清角', '徵'] },
-    { name: '变宫调式（七声清乐）', group: '七声调式', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['变宫', '宫', '商', '角', '清角', '徵', '羽'] }
+    { name: '宫调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['宫', '商', '角', '清角', '徵', '羽', '变宫'] },
+    { name: '商调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['商', '角', '清角', '徵', '羽', '变宫', '宫'] },
+    { name: '角调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['角', '清角', '徵', '羽', '变宫', '宫', '商'] },
+    { name: '清角调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 2, 4, 6, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['清角', '徵', '羽', '变宫', '宫', '商', '角'] },
+    { name: '徵调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['徵', '羽', '变宫', '宫', '商', '角', '清角'] },
+    { name: '羽调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['羽', '变宫', '宫', '商', '角', '清角', '徵'] },
+    { name: '变宫调式（七声清乐）', group: '七声调式·清乐', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['变宫', '宫', '商', '角', '清角', '徵', '羽'] },
+    { name: '宫调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 2, 4, 6, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['宫', '商', '角', '变徵', '徵', '羽', '变宫'] },
+    { name: '商调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['商', '角', '变徵', '徵', '羽', '变宫', '宫'] },
+    { name: '角调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['角', '变徵', '徵', '羽', '变宫', '宫', '商'] },
+    { name: '变徵调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['变徵', '徵', '羽', '变宫', '宫', '商', '角'] },
+    { name: '徵调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['徵', '羽', '变宫', '宫', '商', '角', '变徵'] },
+    { name: '羽调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['羽', '变宫', '宫', '商', '角', '变徵', '徵'] },
+    { name: '变宫调式（雅乐）', group: '七声调式·雅乐', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['变宫', '宫', '商', '角', '变徵', '徵', '羽'] },
+    { name: '宫调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['宫', '商', '角', '清角', '徵', '羽', '闰'] },
+    { name: '商调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['商', '角', '清角', '徵', '羽', '闰', '宫'] },
+    { name: '角调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['角', '清角', '徵', '羽', '闰', '宫', '商'] },
+    { name: '清角调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['清角', '徵', '羽', '闰', '宫', '商', '角'] },
+    { name: '徵调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['徵', '羽', '闰', '宫', '商', '角', '清角'] },
+    { name: '羽调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['羽', '闰', '宫', '商', '角', '清角', '徵'] },
+    { name: '闰调式（燕乐）', group: '七声调式·燕乐', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['闰', '宫', '商', '角', '清角', '徵', '羽'] }
   ];
 
   function scaleByName(name) {
@@ -300,11 +314,16 @@
     return null;
   }
 
-  function spellScaleNames(rootPc, scaleName) {
+  function spellScaleNames(rootPc, scaleName, pref) {
     var scale = scaleByName(scaleName);
     if (!scale) return { rootName: '', names: [] };
     var pc = mod12(rootPc);
-    var candidates = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
+    var fallback = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
+    var candidates = fallback;
+    if (pref === 'sharp') candidates = fallback.filter(function (c) { return c[1] > 0; });
+    else if (pref === 'flat') candidates = fallback.filter(function (c) { return c[1] < 0; });
+    else if (pref === 'natural') candidates = fallback.filter(function (c) { return c[1] === 0; });
+    if (candidates.length === 0) candidates = fallback;
     var best = null;
     var bestCost = Infinity;
     for (var c = 0; c < candidates.length; c++) {
@@ -344,12 +363,12 @@
     return steps.map(intervalNameFromSemitones);
   }
 
-  function scaleDescending(rootPc, scaleName) {
+  function scaleDescending(rootPc, scaleName, pref) {
     var scale = scaleByName(scaleName);
     if (!scale) return { names: [], midis: [] };
     var descScaleName = scale.descendingScale || scale.name;
     var descScale = scaleByName(descScaleName);
-    var descAsc = spellScaleNames(rootPc, descScaleName);
+    var descAsc = spellScaleNames(rootPc, descScaleName, pref);
     var pc = mod12(rootPc);
     var names = [descAsc.rootName];
     var midis = [60 + pc + 12];
@@ -807,6 +826,14 @@
     check('音阶 C徵调式七声', spellScaleNames(0, '徵调式（七声清乐）').names.join(' '), 'C D E F G A B♭');
     check('音阶 C羽调式七声', spellScaleNames(0, '羽调式（七声清乐）').names.join(' '), 'C D E♭ F G A♭ B♭');
     check('音阶 C变宫调式七声', spellScaleNames(0, '变宫调式（七声清乐）').names.join(' '), 'C D♭ E♭ F G♭ A♭ B♭');
+    check('音阶 C宫调式雅乐', spellScaleNames(0, '宫调式（雅乐）').names.join(' '), 'C D E F♯ G A B');
+    check('音阶 C商调式雅乐', spellScaleNames(0, '商调式（雅乐）').names.join(' '), 'C D E F G A B♭');
+    check('音阶 C宫调式燕乐', spellScaleNames(0, '宫调式（燕乐）').names.join(' '), 'C D E F G A B♭');
+    check('音阶 C羽调式燕乐', spellScaleNames(0, '羽调式（燕乐）').names.join(' '), 'C D♭ E♭ F G A♭ B♭');
+    check('音阶 D♭自然大调(强制降)', spellScaleNames(1, '自然大调', 'flat').names.join(' '), 'D♭ E♭ F G♭ A♭ B♭ C');
+    check('音阶 C♯自然大调(强制升)', spellScaleNames(1, '自然大调', 'sharp').names.join(' '), 'C♯ D♯ E♯ F♯ G♯ A♯ B♯');
+    check('音阶结构 雅乐宫', scaleStructure('宫调式（雅乐）').join('、'), '大二度、大二度、大二度、小二度、大二度、大二度、小二度');
+    check('音阶结构 燕乐宫', scaleStructure('宫调式（燕乐）').join('、'), '大二度、大二度、小二度、大二度、大二度、小二度、大二度');
     check('音阶结构 自然大调', scaleStructure('自然大调').join('、'), '大二度、大二度、小二度、大二度、大二度、大二度、小二度');
     check('音阶下行 C旋律小调', scaleDescending(0, '旋律小调').names.join(' '), 'C B♭ A♭ G F E♭ D C');
     check('音阶下行 C旋律大调', scaleDescending(0, '旋律大调').names.join(' '), 'C B A G F E D C');

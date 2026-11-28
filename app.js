@@ -275,15 +275,35 @@
 
   // ---------- 音阶查询 ----------
   var scaleRootPc = 0;
+  var scaleRootPref = 'natural';
   var scaleTypeName = '自然大调';
-  var SCALE_ROOT_LABELS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  var SCALE_ROOT_LABELS = [
+    { label: 'C', pc: 0, pref: 'natural' },
+    { label: 'C♯', pc: 1, pref: 'sharp' },
+    { label: 'D♭', pc: 1, pref: 'flat' },
+    { label: 'D', pc: 2, pref: 'natural' },
+    { label: 'D♯', pc: 3, pref: 'sharp' },
+    { label: 'E♭', pc: 3, pref: 'flat' },
+    { label: 'E', pc: 4, pref: 'natural' },
+    { label: 'F', pc: 5, pref: 'natural' },
+    { label: 'F♯', pc: 6, pref: 'sharp' },
+    { label: 'G♭', pc: 6, pref: 'flat' },
+    { label: 'G', pc: 7, pref: 'natural' },
+    { label: 'G♯', pc: 8, pref: 'sharp' },
+    { label: 'A♭', pc: 8, pref: 'flat' },
+    { label: 'A', pc: 9, pref: 'natural' },
+    { label: 'A♯', pc: 10, pref: 'sharp' },
+    { label: 'B♭', pc: 10, pref: 'flat' },
+    { label: 'B', pc: 11, pref: 'natural' }
+  ];
 
   function buildScaleSelects() {
     var rootSel = $('scale-root-select');
-    SCALE_ROOT_LABELS.forEach(function (label, pc) {
+    SCALE_ROOT_LABELS.forEach(function (item) {
       var opt = document.createElement('option');
-      opt.value = String(pc);
-      opt.textContent = label;
+      opt.value = String(item.pc);
+      opt.setAttribute('data-pref', item.pref);
+      opt.textContent = item.label;
       rootSel.appendChild(opt);
     });
     var typeSel = $('scale-type-select');
@@ -303,9 +323,9 @@
     });
   }
 
-  function renderScaleStaff(box, rootPc, scale) {
-    var spelled = Analysis.spellScaleNames(rootPc, scale.name);
-    var desc = Analysis.scaleDescending(rootPc, scale.name);
+  function renderScaleStaff(box, rootPc, scale, pref) {
+    var spelled = Analysis.spellScaleNames(rootPc, scale.name, pref);
+    var desc = Analysis.scaleDescending(rootPc, scale.name, pref);
     var allMidis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; }).concat(desc.midis);
     var allNames = spelled.names.concat(desc.names);
     var NS = 'http://www.w3.org/2000/svg';
@@ -393,8 +413,8 @@
     var scale = null;
     Analysis.SCALES.forEach(function (s) { if (s.name === scaleTypeName) scale = s; });
     if (!scale) return;
-    var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name);
-    var desc = Analysis.scaleDescending(scaleRootPc, scale.name);
+    var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name, scaleRootPref);
+    var desc = Analysis.scaleDescending(scaleRootPc, scale.name, scaleRootPref);
     var steps = Analysis.scaleStructure(scale.name);
     var descScaleName = desc.scaleName || scale.name;
     var descSteps = descScaleName === scale.name ? steps : Analysis.scaleStructure(descScaleName);
@@ -409,7 +429,7 @@
       degreeText = '；音级：' + scale.degreeNames.map(function (dn, i) { return dn + '=' + spelled.names[i]; }).join('、');
     }
     resBox.textContent = spelled.rootName + ' ' + scale.name + '：上行 ' + spelled.names.join(' ') + '；下行 ' + desc.names.join(' ') + structureText + degreeText;
-    renderScaleStaff(staffBox, scaleRootPc, scale);
+    renderScaleStaff(staffBox, scaleRootPc, scale, scaleRootPref);
   }
 
   // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------
@@ -772,6 +792,8 @@
     buildScaleSelects();
     $('scale-root-select').addEventListener('change', function () {
       scaleRootPc = parseInt(this.value, 10);
+      var opt = this.options[this.selectedIndex];
+      scaleRootPref = opt ? (opt.getAttribute('data-pref') || 'natural') : 'natural';
       renderScale();
     });
     $('scale-type-select').addEventListener('change', function () {
