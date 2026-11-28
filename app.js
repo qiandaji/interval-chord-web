@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.5.0';
+  var APP_VERSION = '1.6.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -411,20 +411,11 @@
         at.textContent = showAcc;
         svg.appendChild(at);
       }
-      var stemUp = pos < 4;
-      var stem = document.createElementNS(NS, 'line');
-      stem.setAttribute('x1', String(X + (stemUp ? 9 : -9)));
-      stem.setAttribute('y1', String(y));
-      stem.setAttribute('x2', String(X + (stemUp ? 9 : -9)));
-      stem.setAttribute('y2', String(y + (stemUp ? -30 : 30)));
-      stem.setAttribute('stroke', '#1f2430');
-      stem.setAttribute('stroke-width', '1.8');
-      svg.appendChild(stem);
       var head = document.createElementNS(NS, 'ellipse');
       head.setAttribute('cx', String(X));
       head.setAttribute('cy', String(y));
-      head.setAttribute('rx', '10');
-      head.setAttribute('ry', '7');
+      head.setAttribute('rx', '6');
+      head.setAttribute('ry', '4.5');
       head.setAttribute('fill', idx === 0 ? '#ff9e40' : '#1f2430');
       svg.appendChild(head);
     });

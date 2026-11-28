@@ -422,7 +422,7 @@
       else if (scale.name.indexOf('Aeolian') !== -1) sigScaleName = '自然小调';
       else sigScaleName = scale.name;
     } else {
-      return null;
+      sigScaleName = scale.name;
     }
     var spelled = spellScaleNames(rootPc, sigScaleName, pref);
     var accByLetter = {};
@@ -1130,7 +1130,17 @@
     check('调号 A和声小调', JSON.stringify(scaleKeySignature(9, '和声小调', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
     check('调号 C多利亚', JSON.stringify(scaleKeySignature(0, '多利亚 Dorian', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
     check('调号 C利底亚', JSON.stringify(scaleKeySignature(0, '利底亚 Lydian', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
-    check('调号 C宫调式清乐(不设调号)', scaleKeySignature(0, '宫调式（七声清乐）', 'natural'), null);
+    check('调号 C宫调式清乐(无升降)', JSON.stringify(scaleKeySignature(0, '宫调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
+    check('调号 C宫调式雅乐(1升)', JSON.stringify(scaleKeySignature(0, '宫调式（雅乐）', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
+    check('调号 C宫调式燕乐(1降)', JSON.stringify(scaleKeySignature(0, '宫调式（燕乐）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11] }));
+    check('调号 C商调式清乐(2降)', JSON.stringify(scaleKeySignature(0, '商调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
+    check('调号 C角调式清乐(4降)', JSON.stringify(scaleKeySignature(0, '角调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2] }));
+    check('调号 C清角调式清乐(1升)', JSON.stringify(scaleKeySignature(0, '清角调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
+    check('调号 C变宫调式清乐(5降)', JSON.stringify(scaleKeySignature(0, '变宫调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2, 7] }));
+    check('调号 C宫调式五声(无升降)', JSON.stringify(scaleKeySignature(0, '宫调式（五声）', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
+    check('调号 C商调式五声(1降)', JSON.stringify(scaleKeySignature(0, '商调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11] }));
+    check('调号 C角调式五声(3降)', JSON.stringify(scaleKeySignature(0, '角调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9] }));
+    check('调号 C羽调式五声(2降)', JSON.stringify(scaleKeySignature(0, '羽调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
 
     var passCount = results.filter(function (ok) { return ok; }).length;
     console.log('---');
