@@ -12,6 +12,12 @@
   <p>虚拟键盘 + 麦克风实时音高检测，音程与和弦分析共用同一套逻辑。纯静态、无后端、无外部依赖。</p>
 </header>
 <main>
+  <nav class="tabs" role="tablist">
+    <button id="tab-analyzer" class="tab active" type="button">音程/和弦分析</button>
+    <button id="tab-lookup" class="tab" type="button">和弦标记反查</button>
+  </nav>
+
+  <section id="view-analyzer">
   <section class="card">
     <h2>分析结果</h2>
     <div class="mode-controls">
@@ -25,23 +31,6 @@
     <div id="chord-symbol" class="analysis-block"></div>
     <div id="chord-roman" class="analysis-block"></div>
     <div id="chord-resolution" class="analysis-block"></div>
-  </section>
-
-  <section class="card">
-    <h2>和弦标记反查</h2>
-    <div class="lookup-row">
-      <label for="symbol-input">和弦记号</label>
-      <input id="symbol-input" type="text" placeholder="如 C、Am7、Cmaj7、B♭7、Cdim7" autocomplete="off">
-      <button id="symbol-btn" type="button">反查</button>
-    </div>
-    <div id="symbol-result" class="lookup-result"></div>
-    <div class="lookup-row">
-      <label for="roman-input">级数标记</label>
-      <input id="roman-input" type="text" placeholder="如 V7、ii、♭VII、vii°7" autocomplete="off">
-      <button id="roman-btn" type="button">反查</button>
-    </div>
-    <div id="roman-result" class="lookup-result"></div>
-    <div class="hint">记号支持：C / Cm / C+ / Cdim / Csus2 / Csus4 / Cmaj7 / Cm7 / C7 / Cdim7 / Cm7♭5 / CmM7 / C+M7，也支持中文名（如 C大三和弦）。级数支持：I、ii、V7、♭VII、vii°7 等，按上方调性计算。</div>
   </section>
 
   <section class="card">
@@ -64,6 +53,31 @@
     </div>
     <div id="mic-status" class="mic-status">未启动。麦克风仅在 localhost（本机）或 HTTPS 安全上下文中可用。</div>
     <div id="mic-pitch" class="mic-pitch">当前音高：—</div>
+  </section>
+  </section>
+
+  <section id="view-lookup" class="hidden">
+    <section class="card">
+      <h2>和弦标记反查</h2>
+      <div class="lookup-row">
+        <label for="lookup-key-select">调性：</label>
+        <select id="lookup-key-select"></select>
+        <span class="hint">级数反查按此调计算（小调采用和声小调）</span>
+      </div>
+      <div class="seg">
+        <button id="mode-symbol" class="seg-btn active" type="button">和弦记号</button>
+        <button id="mode-roman" class="seg-btn" type="button">级数标记</button>
+      </div>
+      <div class="expr-box">
+        <span id="lookup-expr" class="expr">—</span>
+        <button id="lookup-back" type="button">退格</button>
+        <button id="lookup-clear" type="button">清空</button>
+        <button id="lookup-go" class="primary" type="button">反查</button>
+      </div>
+      <div id="lookup-keys" class="lookup-keys"></div>
+      <div id="lookup-result" class="lookup-result"></div>
+      <div class="hint" id="lookup-hint"></div>
+    </section>
   </section>
 </main>
 <script src="analysis.js"></script>

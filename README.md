@@ -34,11 +34,7 @@
 
 ## 从 GHCR 拉取镜像部署（无需本地构建）
 
-仓库与镜像均为私有，拉取前先登录 GitHub 容器镜像仓库：
-
-    docker login ghcr.io -u qiandaji
-
-密码输入一个具有 read:packages 权限的 GitHub Personal Access Token（GitHub → Settings → Developer settings → Personal access tokens 生成）。
+仓库与镜像均已公开，可直接匿名拉取：
 
     docker pull ghcr.io/qiandaji/interval-chord-web:latest
     docker run -p 8080:80 ghcr.io/qiandaji/interval-chord-web:latest
@@ -47,7 +43,6 @@
 
 ### 使用 Docker Compose 部署
 
-    docker login ghcr.io -u qiandaji
     docker compose up -d
 
 docker-compose.yml 已配置好镜像 ghcr.io/qiandaji/interval-chord-web:latest、端口 8080:80、重启策略 unless-stopped。打开 http://localhost:8080 使用；停止并移除容器用 `docker compose down`。
@@ -61,9 +56,15 @@ docker-compose.yml 已配置好镜像 ghcr.io/qiandaji/interval-chord-web:latest
 
 ## 和弦标记反查
 
-- 输入和弦记号（C、Am7、Cmaj7、B♭7、Cdim7 等，也支持「C大三和弦」这类中文名）
-  反查构成音与根音上方音程。
-- 输入级数标记（V7、ii、♭VII、vii°7 等）按所选调反查实际和弦。
+- 页面顶部标签切换到「和弦标记反查」独立界面。
+- 界面内使用固定屏幕键盘输入，不调用设备输入法。
+- 和弦记号模式：依次点选根音（C–B）→ 变音记号（♯/♭）→ 后缀
+  （大三/m/+/dim/sus2/sus4/maj7/m7/7/dim7/m7♭5/mM7/+M7），点「反查」显示
+  构成音与根音上方音程；也支持「C大三和弦」这类中文名。
+- 级数标记模式：依次点选级数（I–VII，两行大小写）→ 变音记号 → 后缀
+  （三和弦/7/maj7/°/°7/ø7/sus2/sus4/+），按所选调反查实际和弦；调性可在
+  两个界面中任选，互相同步。
+- 「退格」逐层删除输入，「清空」重置；反查结果直接显示在键盘下方。
 
 ## 键盘模式
 

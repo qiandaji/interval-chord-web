@@ -81,9 +81,21 @@ button.primary:hover:not(:disabled) { background: #245cd0; }
 #key-select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .lookup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
 .lookup-row label { font-weight: 600; color: var(--muted); min-width: 76px; }
-.lookup-row input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; flex: 1; min-width: 220px; max-width: 360px; }
 .lookup-result { min-height: 22px; margin: 2px 0 10px; font-size: 14px; }
 .lookup-result.error { color: var(--danger); font-weight: 600; }
+.hidden { display: none !important; }
+.tabs { display: flex; gap: 8px; margin: 16px 0 4px; }
+.tab { flex: 1; padding: 10px 14px; font: inherit; font-weight: 700; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.seg { display: inline-flex; gap: 6px; margin: 8px 0 12px; }
+.seg-btn { padding: 6px 14px; font: inherit; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; background: #fff; cursor: pointer; }
+.seg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.expr-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.expr { flex: 1; min-width: 160px; min-height: 42px; display: flex; align-items: center; padding: 6px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: 20px; font-weight: 700; letter-spacing: 1px; background: #fafafa; }
+.lookup-keys { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; }
+.key-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.key-btn { min-width: 48px; padding: 10px 12px; font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.key-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 #chord-symbol { font-weight: 700; font-size: 16px; }
 #chord-roman { font-weight: 600; }
 #chord-resolution { color: #0b6e4f; font-size: 14px; }

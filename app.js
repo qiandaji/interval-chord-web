@@ -179,6 +179,144 @@
     el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints;
   }
 
+  // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------
+  var lookupMode = 'symbol';
+  var symbolState = { root: null, accidental: '', suffix: '' };
+  var romanState = { accidental: '', degree: null, lower: false, suffix: '' };
+  var NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  var SYMBOL_SUFFIX_KEYS = [
+    { label: '大三', value: '' }, { label: 'm', value: 'm' }, { label: '+', value: '+' }, { label: 'dim', value: 'dim' },
+    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: 'maj7', value: 'maj7' },
+    { label: 'm7', value: 'm7' }, { label: '7', value: '7' }, { label: 'dim7', value: 'dim7' },
+    { label: 'm7♭5', value: 'm7♭5' }, { label: 'mM7', value: 'mM7' }, { label: '+M7', value: '+M7' }
+  ];
+  var ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  var ROMAN_SUFFIX_KEYS = [
+    { label: '三和弦', value: '' }, { label: '7', value: '7' }, { label: 'maj7', value: 'maj7' },
+    { label: '°', value: '°' }, { label: '°7', value: '°7' }, { label: 'ø7', value: 'ø7' },
+    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '+', value: '+' }
+  ];
+
+  function addKeyRow(box, keys, onPick) {
+    var row = document.createElement('div');
+    row.className = 'key-row';
+    keys.forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key-btn' + (k.active ? ' active' : '');
+      b.textContent = k.label;
+      b.addEventListener('click', function () { onPick(k); });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  }
+
+  function lookupExpression() {
+    if (lookupMode === 'symbol') {
+      if (!symbolState.root) return '';
+      return symbolState.root + symbolState.accidental + symbolState.suffix;
+    }
+    if (!romanState.degree) return '';
+    var d = romanState.lower ? romanState.degree.toLowerCase() : romanState.degree;
+    return romanState.accidental + d + romanState.suffix;
+  }
+
+  function renderLookupKeyboard() {
+    var box = $('lookup-keys');
+    clearChildren(box);
+    if (lookupMode === 'symbol') {
+      addKeyRow(box, NOTE_LETTERS.map(function (n) { return { label: n, value: n, active: symbolState.root === n }; }), function (k) {
+        symbolState.root = k.value;
+        symbolState.accidental = '';
+        symbolState.suffix = '';
+        refreshLookup();
+      });
+      addKeyRow(box, [{ label: '♯', value: '♯', active: symbolState.accidental === '♯' }, { label: '♭', value: '♭', active: symbolState.accidental === '♭' }], function (k) {
+        if (!symbolState.root) return;
+        symbolState.accidental = symbolState.accidental === k.value ? '' : k.value;
+        refreshLookup();
+      });
+      addKeyRow(box, SYMBOL_SUFFIX_KEYS.map(function (s) { return { label: s.label, value: s.value, active: symbolState.suffix === s.value }; }), function (k) {
+        if (!symbolState.root) return;
+        symbolState.suffix = k.value;
+        refreshLookup();
+      });
+      $('lookup-hint').textContent = '记号支持：C / Cm / C+ / Cdim / Csus2 / Csus4 / Cmaj7 / Cm7 / C7 / Cdim7 / Cm7♭5 / CmM7 / C+M7。依次点选根音 → 变音记号 → 后缀，再点「反查」。';
+    } else {
+      addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d, value: d, active: romanState.degree === d && !romanState.lower }; }), function (k) {
+        romanState.degree = k.value;
+        romanState.lower = false;
+        refreshLookup();
+      });
+      addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d.toLowerCase(), value: d, active: romanState.degree === d && romanState.lower }; }), function (k) {
+        romanState.degree = k.value;
+        romanState.lower = true;
+        refreshLookup();
+      });
+      addKeyRow(box, [{ label: '♯', value: '♯', active: romanState.accidental === '♯' }, { label: '♭', value: '♭', active: romanState.accidental === '♭' }], function (k) {
+        if (!romanState.degree) return;
+        romanState.accidental = romanState.accidental === k.value ? '' : k.value;
+        refreshLookup();
+      });
+      addKeyRow(box, ROMAN_SUFFIX_KEYS.map(function (s) { return { label: s.label, value: s.value, active: romanState.suffix === s.value }; }), function (k) {
+        if (!romanState.degree) return;
+        romanState.suffix = k.value;
+        refreshLookup();
+      });
+      $('lookup-hint').textContent = '级数支持：I、ii、V7、♭VII、vii°7、iiø7 等。依次点选级数 → 大小写 → 变音记号 → 后缀，再点「反查」，按上方调性计算。';
+    }
+  }
+
+  function refreshLookup() {
+    var expr = lookupExpression();
+    $('lookup-expr').textContent = expr === '' ? '—' : expr;
+    renderLookupKeyboard();
+    var resBox = $('lookup-result');
+    clearChildren(resBox);
+    resBox.classList.remove('error');
+  }
+
+  function lookupBackspace() {
+    if (lookupMode === 'symbol') {
+      if (symbolState.suffix !== '') symbolState.suffix = '';
+      else if (symbolState.accidental !== '') symbolState.accidental = '';
+      else symbolState.root = null;
+    } else {
+      if (romanState.suffix !== '') romanState.suffix = '';
+      else if (romanState.accidental !== '') romanState.accidental = '';
+      else { romanState.degree = null; romanState.lower = false; }
+    }
+    refreshLookup();
+  }
+
+  function lookupClear() {
+    symbolState = { root: null, accidental: '', suffix: '' };
+    romanState = { accidental: '', degree: null, lower: false, suffix: '' };
+    refreshLookup();
+  }
+
+  function lookupGo() {
+    var expr = lookupExpression();
+    var result = lookupMode === 'symbol'
+      ? Analysis.parseSymbol(expr)
+      : Analysis.parseRomanNumeral(expr, currentKey);
+    renderLookupResult($('lookup-result'), result);
+  }
+
+  function setLookupMode(mode) {
+    lookupMode = mode;
+    $('mode-symbol').classList.toggle('active', mode === 'symbol');
+    $('mode-roman').classList.toggle('active', mode === 'roman');
+    lookupClear();
+  }
+
+  function showView(name) {
+    $('view-analyzer').classList.toggle('hidden', name !== 'analyzer');
+    $('view-lookup').classList.toggle('hidden', name !== 'lookup');
+    $('tab-analyzer').classList.toggle('active', name === 'analyzer');
+    $('tab-lookup').classList.toggle('active', name === 'lookup');
+  }
+
   // ---------- 麦克风：自实现 YIN 音高检测 ----------
   function detectPitchYin(buffer, sampleRate) {
     var n = buffer.length;
@@ -353,35 +491,44 @@
   // ---------- 初始化 ----------
   document.addEventListener('DOMContentLoaded', function () {
     buildPiano();
-    var sel = $('key-select');
+    var selA = $('key-select');
+    var selL = $('lookup-key-select');
     Analysis.KEYS.forEach(function (k) {
-      var opt = document.createElement('option');
-      opt.value = k.name;
-      opt.textContent = k.name;
-      sel.appendChild(opt);
+      [selA, selL].forEach(function (sel) {
+        var opt = document.createElement('option');
+        opt.value = k.name;
+        opt.textContent = k.name;
+        sel.appendChild(opt);
+      });
     });
-    currentKey = Analysis.findKey(sel.value);
-    sel.addEventListener('change', function () {
-      currentKey = Analysis.findKey(sel.value);
+    currentKey = Analysis.findKey(selA.value);
+    selA.addEventListener('change', function () {
+      currentKey = Analysis.findKey(selA.value);
+      selL.value = selA.value;
       renderAnalysis();
     });
-    $('symbol-btn').addEventListener('click', function () {
-      renderLookupResult($('symbol-result'), Analysis.parseSymbol($('symbol-input').value));
+    selL.addEventListener('change', function () {
+      currentKey = Analysis.findKey(selL.value);
+      selA.value = selL.value;
+      renderAnalysis();
     });
-    $('roman-btn').addEventListener('click', function () {
-      renderLookupResult($('roman-result'), Analysis.parseRomanNumeral($('roman-input').value, currentKey));
-    });
-    $('symbol-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('symbol-btn').click(); });
-    $('roman-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('roman-btn').click(); });
+
+    $('tab-analyzer').addEventListener('click', function () { showView('analyzer'); });
+    $('tab-lookup').addEventListener('click', function () { showView('lookup'); });
+    $('mode-symbol').addEventListener('click', function () { setLookupMode('symbol'); });
+    $('mode-roman').addEventListener('click', function () { setLookupMode('roman'); });
+    $('lookup-back').addEventListener('click', lookupBackspace);
+    $('lookup-clear').addEventListener('click', lookupClear);
+    $('lookup-go').addEventListener('click', lookupGo);
+
     $('clear-btn').addEventListener('click', clearNotes);
     $('mic-start-btn').addEventListener('click', startMic);
     $('mic-record-btn').addEventListener('click', recordCurrentNote);
     $('mic-stop-btn').addEventListener('click', stopMic);
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Backspace') {
-        e.preventDefault();
-        removeLastNote();
-      }
+      if (e.key !== 'Backspace') return;
+      e.preventDefault();
+      if ($('view-lookup').classList.contains('hidden')) removeLastNote(); else lookupBackspace();
     });
     var secure = (typeof window.isSecureContext === 'boolean') && window.isSecureContext;
     if (!secure) {
@@ -391,5 +538,6 @@
     window.addEventListener('beforeunload', stopMic);
     renderAnalysis();
     renderPitch();
+    refreshLookup();
   });
 })();
