@@ -7,10 +7,12 @@
 
 - index.html：页面结构
 - style.css：样式
-- app.js：键盘/麦克风交互、Web Audio 采集与自实现 YIN 音高检测
+- app.js：键盘/麦克风交互、Web Audio 采集与自实现 YIN 音高检测；页面底部版本号取自 app.js 顶部的 `APP_VERSION`
 - analysis.js：音程/和弦纯函数逻辑，可在 Node 下直接运行自检
 - Dockerfile：nginx:alpine 静态服务
 - README.md：本说明
+
+> 维护约定：每次功能更新后，必须递增 `app.js` 顶部的 `APP_VERSION`（当前 1.0.0）。
 
 ## 构建与运行
 

@@ -2,6 +2,8 @@
 (function () {
   'use strict';
 
+  var APP_VERSION = '1.0.0';
+
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
   var WHITE_PCS = [0, 2, 4, 5, 7, 9, 11];
@@ -601,6 +603,8 @@
 
   // ---------- 初始化 ----------
   document.addEventListener('DOMContentLoaded', function () {
+    var versionEl = $('app-version');
+    if (versionEl) versionEl.textContent = APP_VERSION;
     buildPiano();
     var selA = $('key-select');
     var selL = $('lookup-key-select');
