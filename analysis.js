@@ -47,7 +47,8 @@
     { name: '小十一和弦', pcs: [0, 2, 3, 5, 7, 10] },
     { name: '属十三和弦', pcs: [0, 2, 4, 5, 7, 9, 10] },
     { name: '小十三和弦', pcs: [0, 2, 3, 5, 7, 9, 10] },
-    { name: '属七挂四和弦', pcs: [0, 5, 7, 10] }
+    { name: '属七挂四和弦', pcs: [0, 5, 7, 10] },
+    { name: '属七挂二和弦', pcs: [0, 2, 7, 10] }
   ];
 
   var INVERSION_NAMES = ['原位', '第一转位', '第二转位', '第三转位', '第四转位', '第五转位', '第六转位'];
@@ -76,7 +77,8 @@
     '小十一和弦': '-11',
     '属十三和弦': '13',
     '小十三和弦': '-13',
-    '属七挂四和弦': '7sus'
+    '属七挂四和弦': '7sus',
+    '属七挂二和弦': '7sus2'
   };
 
   // 级数标记：音级基础 + 质量后缀（小调采用和声小调）
@@ -104,7 +106,8 @@
     '小十一和弦': '11',
     '属十三和弦': '13',
     '小十三和弦': '13',
-    '属七挂四和弦': '7sus'
+    '属七挂四和弦': '7sus',
+    '属七挂二和弦': '7sus2'
   };
   var ROMAN_LOWERCASE = { '小三和弦': 1, '减三和弦': 1, '小七和弦': 1, '减七和弦': 1, '半减七和弦': 1, '小大七和弦': 1, '小六和弦': 1, '小九和弦': 1, '小十一和弦': 1, '小十三和弦': 1 };
 
@@ -295,7 +298,8 @@
       '小十一和弦': '- 表示小三度，11 表示纯十一度',
       '属十三和弦': '大三度 + 小七度，13 表示大十三度',
       '小十三和弦': '- 表示小三度，13 表示大十三度',
-      '属七挂四和弦': '7 表示小七度，sus 表示用纯四度替代三度'
+      '属七挂四和弦': '7 表示小七度，sus 表示用纯四度替代三度',
+      '属七挂二和弦': '7 表示小七度，sus2 表示用大二度替代三度'
     };
     return map[typeName] || '';
   }
@@ -387,7 +391,8 @@
     { re: /^(-11|m11|min11)$/, type: '小十一和弦' },
     { re: /^13$/, type: '属十三和弦' },
     { re: /^(-13|m13|min13)$/, type: '小十三和弦' },
-    { re: /^(7sus|7sus4|sus7)$/, type: '属七挂四和弦' }
+    { re: /^(7sus|7sus4|sus7)$/, type: '属七挂四和弦' },
+    { re: /^7sus2$/, type: '属七挂二和弦' }
   ];
 
   function parseSymbol(text) {
@@ -442,6 +447,7 @@
     else if (suffix === '11') typeName = isLower ? '小十一和弦' : '属十一和弦';
     else if (suffix === '13') typeName = isLower ? '小十三和弦' : '属十三和弦';
     else if (suffix === '7sus' || suffix === '7sus4') typeName = '属七挂四和弦';
+    else if (suffix === '7sus2') typeName = '属七挂二和弦';
     if (!typeName) return { error: '无法识别的级数后缀：' + m[3] };
     var scale = keyScale(key);
     var tonic = key ? mod12(key.tonic) : 0;
@@ -538,6 +544,7 @@
     assertChord([60, 62, 64, 65, 67, 69, 70], '属十三和弦', '原位');
     assertChord([60, 62, 63, 65, 67, 69, 70], '小十三和弦', '原位');
     assertChord([60, 65, 67, 70], '属七挂四和弦', '原位');
+    assertChord([60, 62, 67, 70], '属七挂二和弦', '原位');
 
     // ---- 重复音忽略 ----
     assertChord([60, 64, 67, 72], '大三和弦', '原位');
@@ -575,6 +582,8 @@
     check('记号 C大九', chordSymbol('C', '大九和弦'), 'C△9');
     check('记号 C属十三', chordSymbol('C', '属十三和弦'), 'C13');
     check('记号 C属七挂四', chordSymbol('C', '属七挂四和弦'), 'C7sus');
+    check('记号 C属七挂二', chordSymbol('C', '属七挂二和弦'), 'C7sus2');
+    check('记号解释 属七挂二和弦', chordSymbolExplanation('属七挂二和弦'), '7 表示小七度，sus2 表示用大二度替代三度');
     check('记号解释 大六和弦', chordSymbolExplanation('大六和弦'), '6 表示大六度');
 
     // ---- 级数标记 ----
@@ -592,6 +601,7 @@
     check('级数 G属九/C大调', romanNumeralForChord(7, '属九和弦', cMajor), 'V9');
     check('级数 G属十三/C大调', romanNumeralForChord(7, '属十三和弦', cMajor), 'V13');
     check('级数 G属七挂四/C大调', romanNumeralForChord(7, '属七挂四和弦', cMajor), 'V7sus');
+    check('级数 G属七挂二/C大调', romanNumeralForChord(7, '属七挂二和弦', cMajor), 'V7sus2');
 
     // ---- 记号反查 ----
     var ps1 = parseSymbol('Cmaj7');
@@ -635,6 +645,9 @@
     check('反查 Bb13 根音', ps14.rootPc, 10);
     var ps15 = parseSymbol('C7sus');
     check('反查 C7sus 类型', ps15.typeName, '属七挂四和弦');
+    var ps16 = parseSymbol('C7sus2');
+    check('反查 C7sus2 类型', ps16.typeName, '属七挂二和弦');
+    check('反查 C7sus2 记号', ps16.symbol, 'C7sus2');
     var psBad = parseSymbol('H7');
     check('反查 非法记号返回error', !!psBad.error, true);
 
@@ -656,6 +669,9 @@
     check('级数反查 ii9 类型', pr5.typeName, '小九和弦');
     var pr6 = parseRomanNumeral('V13', cMajor);
     check('级数反查 V13 类型', pr6.typeName, '属十三和弦');
+    var pr7 = parseRomanNumeral('V7sus2', cMajor);
+    check('级数反查 V7sus2 根音', pr7.rootPc, 7);
+    check('级数反查 V7sus2 类型', pr7.typeName, '属七挂二和弦');
 
     // ---- 七和弦解决 ----
     var res = seventhResolution(7, '属七和弦');

@@ -285,7 +285,8 @@
     { label: '6', value: '6' }, { label: '-6', value: '-6' }, { label: '△9', value: '△9' },
     { label: '9', value: '9' }, { label: '-9', value: '-9' }, { label: '11', value: '11' },
     { label: '-11', value: '-11' }, { label: '13', value: '13' }, { label: '-13', value: '-13' },
-    { label: '7sus', value: '7sus' }
+    { label: '7sus', value: '7sus' },
+    { label: '7sus2', value: '7sus2' }
   ];
   var ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   var ROMAN_SUFFIX_KEYS = [
@@ -293,7 +294,8 @@
     { label: '°', value: '°' }, { label: '°7', value: '°7' }, { label: 'ø7', value: 'ø7' },
     { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '+', value: '+' },
     { label: '6', value: '6' }, { label: '9', value: '9' }, { label: 'maj9', value: 'maj9' },
-    { label: '11', value: '11' }, { label: '13', value: '13' }, { label: '7sus', value: '7sus' }
+    { label: '11', value: '11' }, { label: '13', value: '13' }, { label: '7sus', value: '7sus' },
+    { label: '7sus2', value: '7sus2' }
   ];
 
   function addKeyRow(box, keys, onPick) {
@@ -340,7 +342,7 @@
         symbolState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：— = 大三（无后缀），- = 小三，° = 减，ø = 半减，△ = 大七。点选根音 → 变音记号 → 后缀，结果即时显示。也支持 m、maj7、dim 等传统写法。';
+      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：— = 大三（无后缀），- = 小三，° = 减，ø = 半减，△ = 大七，7sus = 属七挂四，7sus2 = 属七挂二。点选根音 → 变音记号 → 后缀，结果即时显示。也支持 m、maj7、dim 等传统写法。';
     } else {
       addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d, value: d, active: romanState.degree === d && !romanState.lower }; }), function (k) {
         romanState.degree = k.value;
