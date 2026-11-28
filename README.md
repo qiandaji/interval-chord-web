@@ -45,6 +45,13 @@
 
 打开 http://localhost:8080 即可使用。镜像由 GitHub Actions 在每次推送到 main 时自动构建并推送（linux/amd64 与 linux/arm64 双架构）；本地手动构建见上文「构建与运行」。
 
+### 使用 Docker Compose 部署
+
+    docker login ghcr.io -u qiandaji
+    docker compose up -d
+
+docker-compose.yml 已配置好镜像 ghcr.io/qiandaji/interval-chord-web:latest、端口 8080:80、重启策略 unless-stopped。打开 http://localhost:8080 使用；停止并移除容器用 `docker compose down`。
+
 ## 键盘模式
 
 - 点击虚拟钢琴琴键（范围 C3–C5，共 25 键）把音符加入当前音集合。

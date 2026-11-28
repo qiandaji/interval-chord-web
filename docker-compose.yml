@@ -1,0 +1,7 @@
+services:
+  interval-chord-web:
+    image: ghcr.io/qiandaji/interval-chord-web:latest
+    container_name: interval-chord-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
