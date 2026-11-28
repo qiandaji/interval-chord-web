@@ -165,6 +165,13 @@
 
   function renderLookupResult(el, result) {
     clearChildren(el);
+    var staffBox = $('lookup-staff');
+    var pianoWrap = $('lookup-piano-wrap');
+    var pianoBox = $('lookup-piano');
+    clearChildren(staffBox);
+    clearChildren(pianoBox);
+    staffBox.classList.add('hidden');
+    pianoWrap.classList.add('hidden');
     if (!result) return;
     if (result.error) {
       el.textContent = result.error;
@@ -177,6 +184,112 @@
     var noteNames = pcs.map(function (pc) { return Analysis.PITCH_CLASS_NAMES[pc]; });
     var ints = type.pcs.slice(1).map(function (pc) { return Analysis.intervalNameFromSemitones(pc); }).join('、');
     el.textContent = result.symbol + '（' + result.typeName + '）构成音：' + noteNames.join(' ') + '；根音上方音程：' + ints + '；记号含义：' + Analysis.chordSymbolExplanation(result.typeName);
+    renderLookupStaff(staffBox, result);
+    renderLookupPiano(pianoBox, result);
+    staffBox.classList.remove('hidden');
+    pianoWrap.classList.remove('hidden');
+  }
+
+  var STAFF_WHITE_IDX = { 0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5, 11: 6 };
+
+  function staffPos(midi) {
+    var pc = Analysis.mod12(midi);
+    var oct = Math.floor(midi / 12) - 1;
+    return oct * 7 + STAFF_WHITE_IDX[pc] - (4 * 7 + 2);
+  }
+
+  function renderLookupStaff(box, result) {
+    var type = Analysis.chordTypeByName(result.typeName);
+    if (!type) return;
+    var rootMidi = 60 + result.rootPc;
+    var midis = type.pcs.map(function (pc) { return rootMidi + pc; });
+    var NS = 'http://www.w3.org/2000/svg';
+    var W = 230, STEP = 7, TOP = 2, BOTTOM = 58, X = 120;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 -18 ' + W + ' 96');
+    svg.setAttribute('class', 'staff-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', result.symbol + ' 五线谱');
+    for (var i = 0; i < 5; i++) {
+      var line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', '24');
+      line.setAttribute('x2', String(W - 12));
+      line.setAttribute('y1', String(TOP + i * 2 * STEP));
+      line.setAttribute('y2', String(TOP + i * 2 * STEP));
+      line.setAttribute('stroke', '#1f2430');
+      line.setAttribute('stroke-width', '1');
+      svg.appendChild(line);
+    }
+    var clef = document.createElementNS(NS, 'text');
+    clef.setAttribute('x', '28');
+    clef.setAttribute('y', '46');
+    clef.setAttribute('font-size', '30');
+    clef.setAttribute('font-family', 'serif');
+    clef.textContent = '𝄞';
+    svg.appendChild(clef);
+    midis.forEach(function (m) {
+      var pos = staffPos(m);
+      var y = BOTTOM - pos * STEP;
+      var p;
+      if (pos > 8) { for (p = 10; p <= pos; p += 2) drawLedger(p); }
+      else if (pos < 0) { for (p = -2; p >= pos; p -= 2) drawLedger(p); }
+      function drawLedger(lp) {
+        var ly = BOTTOM - lp * STEP;
+        var l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', String(X - 12));
+        l.setAttribute('x2', String(X + 12));
+        l.setAttribute('y1', String(ly));
+        l.setAttribute('y2', String(ly));
+        l.setAttribute('stroke', '#1f2430');
+        l.setAttribute('stroke-width', '1');
+        svg.appendChild(l);
+      }
+      var name = Analysis.midiToNote(m).name;
+      var acc = name.charAt(1);
+      if (acc === '♯' || acc === '♭') {
+        var at = document.createElementNS(NS, 'text');
+        at.setAttribute('x', String(X - 20));
+        at.setAttribute('y', String(y + 4));
+        at.setAttribute('font-size', '13');
+        at.textContent = acc;
+        svg.appendChild(at);
+      }
+      var head = document.createElementNS(NS, 'ellipse');
+      head.setAttribute('cx', String(X));
+      head.setAttribute('cy', String(y));
+      head.setAttribute('rx', '8');
+      head.setAttribute('ry', '5.5');
+      head.setAttribute('fill', '#1f2430');
+      svg.appendChild(head);
+    });
+    box.appendChild(svg);
+  }
+
+  function renderLookupPiano(box, result) {
+    var type = Analysis.chordTypeByName(result.typeName);
+    if (!type) return;
+    var rootMidi = 60 + result.rootPc;
+    var chordMidis = type.pcs.map(function (pc) { return rootMidi + pc; });
+    var whiteCount = 0;
+    for (var midi = 60; midi <= 83; midi++) {
+      var note = Analysis.midiToNote(midi);
+      var inChord = chordMidis.indexOf(midi) !== -1;
+      var isRoot = midi === rootMidi;
+      var key = document.createElement('div');
+      key.className = 'key ' + (isBlackKey(midi) ? 'black' : 'white') + (isRoot ? ' root' : (inChord ? ' selected' : ''));
+      if (isBlackKey(midi)) {
+        key.textContent = note.name;
+        key.style.left = (whiteCount * WHITE_WIDTH - BLACK_WIDTH / 2) + 'px';
+      } else {
+        var label = document.createElement('span');
+        label.className = 'key-label';
+        label.textContent = note.name;
+        key.appendChild(label);
+        whiteCount++;
+      }
+      box.appendChild(key);
+    }
+    box.style.width = (whiteCount * WHITE_WIDTH) + 'px';
   }
 
   // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------
@@ -274,6 +387,8 @@
     var resBox = $('lookup-result');
     clearChildren(resBox);
     resBox.classList.remove('error');
+    $('lookup-staff').classList.add('hidden');
+    $('lookup-piano-wrap').classList.add('hidden');
   }
 
   function lookupBackspace() {
