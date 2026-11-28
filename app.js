@@ -286,7 +286,13 @@
     { label: '9', value: '9' }, { label: '-9', value: '-9' }, { label: '11', value: '11' },
     { label: '-11', value: '-11' }, { label: '13', value: '13' }, { label: '-13', value: '-13' },
     { label: '7sus', value: '7sus' },
-    { label: '7sus2', value: '7sus2' }
+    { label: '7sus2', value: '7sus2' },
+    { label: '9sus2', value: '9sus2' },
+    { label: '9sus4', value: '9sus4' },
+    { label: '11sus2', value: '11sus2' },
+    { label: '11sus4', value: '11sus4' },
+    { label: '13sus2', value: '13sus2' },
+    { label: '13sus4', value: '13sus4' }
   ];
   var ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   var ROMAN_SUFFIX_KEYS = [
@@ -295,7 +301,10 @@
     { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '+', value: '+' },
     { label: '6', value: '6' }, { label: '9', value: '9' }, { label: 'maj9', value: 'maj9' },
     { label: '11', value: '11' }, { label: '13', value: '13' }, { label: '7sus', value: '7sus' },
-    { label: '7sus2', value: '7sus2' }
+    { label: '7sus2', value: '7sus2' },
+    { label: '9sus2', value: '9sus2' }, { label: '9sus4', value: '9sus4' },
+    { label: '11sus2', value: '11sus2' }, { label: '11sus4', value: '11sus4' },
+    { label: '13sus2', value: '13sus2' }, { label: '13sus4', value: '13sus4' }
   ];
 
   function addKeyRow(box, keys, onPick) {
@@ -342,7 +351,7 @@
         symbolState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：— = 大三（无后缀），- = 小三，° = 减，ø = 半减，△ = 大七，7sus = 属七挂四，7sus2 = 属七挂二。点选根音 → 变音记号 → 后缀，结果即时显示。也支持 m、maj7、dim 等传统写法。';
+      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：— = 大三（无后缀），- = 小三，° = 减，ø = 半减，△ = 大七；属和弦挂留：7sus/7sus2、9sus4/9sus2、11sus4/11sus2、13sus4/13sus2。点选根音 → 变音记号 → 后缀，结果即时显示。也支持 m、maj7、dim 等传统写法。';
     } else {
       addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d, value: d, active: romanState.degree === d && !romanState.lower }; }), function (k) {
         romanState.degree = k.value;
@@ -364,7 +373,7 @@
         romanState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = '级数支持：I、ii、V7、V9、V13、♭VII、vii°7、iiø7 等。点选级数 → 大小写 → 变音记号 → 后缀，结果即时显示，按上方调性计算。';
+      $('lookup-hint').textContent = '级数支持：I、ii、V7、V9、V13、V7sus2、V9sus4、V13sus2、♭VII、vii°7、iiø7 等。点选级数 → 大小写 → 变音记号 → 后缀，结果即时显示，按上方调性计算。';
     }
   }
 
