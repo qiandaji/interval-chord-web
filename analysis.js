@@ -267,6 +267,73 @@
     return sp.tones.map(function (t) { return t.letter + accidentalString(t.acc); });
   }
 
+  var SCALES = [
+    { name: '自然大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '自然小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '和声大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 8, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '和声小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 8, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '旋律大调', group: '大小调', intervals: [0, 2, 4, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], note: '上行；下行同自然大调' },
+    { name: '旋律小调', group: '大小调', intervals: [0, 2, 3, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], note: '上行；下行同自然小调' },
+    { name: '伊奥尼亚 Ionian', group: '中古调式', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '多利亚 Dorian', group: '中古调式', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '弗里几亚 Phrygian', group: '中古调式', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '利底亚 Lydian', group: '中古调式', intervals: [0, 2, 4, 6, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '混合利底亚 Mixolydian', group: '中古调式', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '爱奥尼亚 Aeolian', group: '中古调式', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '洛克里亚 Locrian', group: '中古调式', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
+    { name: '大调五声音阶', group: '五声音阶', intervals: [0, 2, 4, 7, 9], degrees: [0, 1, 2, 4, 5] },
+    { name: '小调五声音阶', group: '五声音阶', intervals: [0, 3, 5, 7, 10], degrees: [0, 2, 3, 4, 6] }
+  ];
+
+  function scaleByName(name) {
+    for (var i = 0; i < SCALES.length; i++) if (SCALES[i].name === name) return SCALES[i];
+    return null;
+  }
+
+  function spellScaleNames(rootPc, scaleName) {
+    var scale = scaleByName(scaleName);
+    if (!scale) return { rootName: '', names: [] };
+    var pc = mod12(rootPc);
+    var candidates = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
+    var best = null;
+    var bestCost = Infinity;
+    for (var c = 0; c < candidates.length; c++) {
+      var rootLetter = candidates[c][0];
+      var rootAcc = candidates[c][1];
+      var cost = Math.abs(rootAcc);
+      var names = [];
+      var rootIdx = LETTER_INDEX[rootLetter];
+      for (var i = 0; i < scale.intervals.length; i++) {
+        var letterIdx = ((rootIdx + scale.degrees[i]) % 7 + 7) % 7;
+        var letter = LETTERS[letterIdx];
+        var natural = LETTER_NATURAL[letter];
+        var target = mod12(pc + scale.intervals[i]);
+        var delta = target - natural;
+        var d = ((delta % 12) + 12) % 12;
+        if (d > 6) d -= 12;
+        cost += Math.abs(d);
+        if (Math.abs(d) >= 2) cost += 100;
+        names.push(letter + accidentalString(d));
+      }
+      if (cost < bestCost) {
+        bestCost = cost;
+        best = { rootName: rootLetter + accidentalString(rootAcc), names: names };
+      }
+    }
+    return best;
+  }
+
+  function scaleStructure(scaleName) {
+    var scale = scaleByName(scaleName);
+    if (!scale) return [];
+    var steps = [];
+    for (var i = 1; i < scale.intervals.length; i++) {
+      steps.push(scale.intervals[i] - scale.intervals[i - 1]);
+    }
+    steps.push(12 - scale.intervals[scale.intervals.length - 1]);
+    return steps.map(intervalNameFromSemitones);
+  }
+
   function parseNote(text) {
     if (typeof text !== 'string') return null;
     var m = text.trim().match(/^([A-Ga-g])([#♯b♭]?)(-?[0-9]+)$/);
@@ -581,6 +648,9 @@
     spellChordSpelling: spellChordSpelling,
     spellChordToneNames: spellChordToneNames,
     accidentalString: accidentalString,
+    SCALES: SCALES,
+    spellScaleNames: spellScaleNames,
+    scaleStructure: scaleStructure,
     parseNote: parseNote,
     intervalNameFromSemitones: intervalNameFromSemitones,
     intervalBetween: intervalBetween,
@@ -690,6 +760,15 @@
     check('拼写 F#小三 音名', spellChordToneNames(6, '小三和弦').join(' '), 'F♯ A C♯');
     check('拼写 B大三 音名', spellChordToneNames(11, '大三和弦').join(' '), 'B D♯ F♯');
     check('拼写 C属七 音名', spellChordToneNames(0, '属七和弦').join(' '), 'C E G B♭');
+    check('音阶 C自然大调', spellScaleNames(0, '自然大调').names.join(' '), 'C D E F G A B');
+    check('音阶 E♭自然大调', spellScaleNames(3, '自然大调').names.join(' '), 'E♭ F G A♭ B♭ C D');
+    check('音阶 D♭自然大调', spellScaleNames(1, '自然大调').names.join(' '), 'D♭ E♭ F G♭ A♭ B♭ C');
+    check('音阶 A旋律小调', spellScaleNames(9, '旋律小调').names.join(' '), 'A B C D E F♯ G♯');
+    check('音阶 C和声小调', spellScaleNames(0, '和声小调').names.join(' '), 'C D E♭ F G A♭ B');
+    check('音阶 D多利亚', spellScaleNames(2, '多利亚 Dorian').names.join(' '), 'D E F G A B C');
+    check('音阶 C大调五声', spellScaleNames(0, '大调五声音阶').names.join(' '), 'C D E G A');
+    check('音阶 C小调五声', spellScaleNames(0, '小调五声音阶').names.join(' '), 'C E♭ F G B♭');
+    check('音阶结构 自然大调', scaleStructure('自然大调').join('、'), '大二度、大二度、小二度、大二度、大二度、大二度、小二度');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
 

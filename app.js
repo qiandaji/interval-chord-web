@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.0.1';
+  var APP_VERSION = '1.1.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -248,11 +248,7 @@
     box.appendChild(svg);
   }
 
-  function renderLookupPiano(box, result) {
-    var type = Analysis.chordTypeByName(result.typeName);
-    if (!type) return;
-    var rootMidi = 60 + result.rootPc;
-    var chordMidis = type.pcs.map(function (pc) { return rootMidi + pc; });
+  function renderPianoHighlights(box, chordMidis, rootMidi) {
     var whiteCount = 0;
     for (var midi = 60; midi <= 83; midi++) {
       var inChord = chordMidis.indexOf(midi) !== -1;
@@ -267,6 +263,131 @@
       box.appendChild(key);
     }
     box.style.width = (whiteCount * WHITE_WIDTH) + 'px';
+  }
+
+  function renderLookupPiano(box, result) {
+    var type = Analysis.chordTypeByName(result.typeName);
+    if (!type) return;
+    var rootMidi = 60 + result.rootPc;
+    var chordMidis = type.pcs.map(function (pc) { return rootMidi + pc; });
+    renderPianoHighlights(box, chordMidis, rootMidi);
+  }
+
+  // ---------- 音阶查询 ----------
+  var scaleRootPc = 0;
+  var scaleTypeName = '自然大调';
+  var SCALE_ROOT_LABELS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+
+  function buildScaleSelects() {
+    var rootSel = $('scale-root-select');
+    SCALE_ROOT_LABELS.forEach(function (label, pc) {
+      var opt = document.createElement('option');
+      opt.value = String(pc);
+      opt.textContent = label;
+      rootSel.appendChild(opt);
+    });
+    var typeSel = $('scale-type-select');
+    var groups = {};
+    Analysis.SCALES.forEach(function (scale) {
+      var g = groups[scale.group];
+      if (!g) {
+        g = document.createElement('optgroup');
+        g.label = scale.group;
+        typeSel.appendChild(g);
+        groups[scale.group] = g;
+      }
+      var opt = document.createElement('option');
+      opt.value = scale.name;
+      opt.textContent = scale.name;
+      g.appendChild(opt);
+    });
+  }
+
+  function renderScaleStaff(box, rootPc, scale) {
+    var spelled = Analysis.spellScaleNames(rootPc, scale.name);
+    var midis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; });
+    var NS = 'http://www.w3.org/2000/svg';
+    var W = 230, STEP = 7, TOP = 2, BOTTOM = 58;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 -18 ' + W + ' 96');
+    svg.setAttribute('class', 'staff-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', spelled.rootName + ' ' + scale.name + ' 五线谱');
+    for (var i = 0; i < 5; i++) {
+      var line = document.createElementNS(NS, 'line');
+      line.setAttribute('x1', '24');
+      line.setAttribute('x2', String(W - 12));
+      line.setAttribute('y1', String(TOP + i * 2 * STEP));
+      line.setAttribute('y2', String(TOP + i * 2 * STEP));
+      line.setAttribute('stroke', '#1f2430');
+      line.setAttribute('stroke-width', '1');
+      svg.appendChild(line);
+    }
+    var clef = document.createElementNS(NS, 'text');
+    clef.setAttribute('x', '28');
+    clef.setAttribute('y', '46');
+    clef.setAttribute('font-size', '30');
+    clef.setAttribute('font-family', 'serif');
+    clef.textContent = '𝄞';
+    svg.appendChild(clef);
+    var spacing = scale.intervals.length > 5 ? 25 : 30;
+    var startX = 58;
+    midis.forEach(function (m, idx) {
+      var name = spelled.names[idx];
+      var letter = name.charAt(0);
+      var acc = name.length > 1 ? name.slice(1) : '';
+      var oct = Math.floor(m / 12) - 1;
+      var pos = staffPosByLetter(letter, oct);
+      var y = BOTTOM - pos * STEP;
+      var X = startX + idx * spacing;
+      var p;
+      if (pos > 8) { for (p = 10; p <= pos; p += 2) drawLedger(p); }
+      else if (pos < 0) { for (p = -2; p >= pos; p -= 2) drawLedger(p); }
+      function drawLedger(lp) {
+        var ly = BOTTOM - lp * STEP;
+        var l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', String(X - 10));
+        l.setAttribute('x2', String(X + 10));
+        l.setAttribute('y1', String(ly));
+        l.setAttribute('y2', String(ly));
+        l.setAttribute('stroke', '#1f2430');
+        l.setAttribute('stroke-width', '1');
+        svg.appendChild(l);
+      }
+      if (acc) {
+        var at = document.createElementNS(NS, 'text');
+        at.setAttribute('x', String(X - 16));
+        at.setAttribute('y', String(y + 4));
+        at.setAttribute('font-size', '13');
+        at.textContent = acc;
+        svg.appendChild(at);
+      }
+      var head = document.createElementNS(NS, 'ellipse');
+      head.setAttribute('cx', String(X));
+      head.setAttribute('cy', String(y));
+      head.setAttribute('rx', '8');
+      head.setAttribute('ry', '5.5');
+      head.setAttribute('fill', idx === 0 ? '#ff9e40' : '#1f2430');
+      svg.appendChild(head);
+    });
+    box.appendChild(svg);
+  }
+
+  function renderScale() {
+    var resBox = $('scale-result');
+    var staffBox = $('scale-staff');
+    var pianoBox = $('scale-piano');
+    clearChildren(resBox);
+    clearChildren(staffBox);
+    clearChildren(pianoBox);
+    var scale = null;
+    Analysis.SCALES.forEach(function (s) { if (s.name === scaleTypeName) scale = s; });
+    if (!scale) return;
+    var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name);
+    var steps = Analysis.scaleStructure(scale.name);
+    resBox.textContent = spelled.rootName + ' ' + scale.name + '：' + spelled.names.join(' ') + '；音程结构：' + steps.join('、') + (scale.note ? '（' + scale.note + '）' : '');
+    renderScaleStaff(staffBox, scaleRootPc, scale);
+    renderPianoHighlights(pianoBox, scale.intervals.map(function (iv) { return 60 + scaleRootPc + iv; }), 60 + scaleRootPc);
   }
 
   // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------
@@ -414,8 +535,10 @@
   function showView(name) {
     $('view-analyzer').classList.toggle('hidden', name !== 'analyzer');
     $('view-lookup').classList.toggle('hidden', name !== 'lookup');
+    $('view-scale').classList.toggle('hidden', name !== 'scale');
     $('tab-analyzer').classList.toggle('active', name === 'analyzer');
     $('tab-lookup').classList.toggle('active', name === 'lookup');
+    $('tab-scale').classList.toggle('active', name === 'scale');
   }
 
   // ---------- 麦克风：自实现 YIN 音高检测 ----------
@@ -618,10 +741,21 @@
 
     $('tab-analyzer').addEventListener('click', function () { showView('analyzer'); });
     $('tab-lookup').addEventListener('click', function () { showView('lookup'); });
+    $('tab-scale').addEventListener('click', function () { showView('scale'); });
     $('mode-symbol').addEventListener('click', function () { setLookupMode('symbol'); });
     $('mode-roman').addEventListener('click', function () { setLookupMode('roman'); });
     $('lookup-back').addEventListener('click', lookupBackspace);
     $('lookup-clear').addEventListener('click', lookupClear);
+
+    buildScaleSelects();
+    $('scale-root-select').addEventListener('change', function () {
+      scaleRootPc = parseInt(this.value, 10);
+      renderScale();
+    });
+    $('scale-type-select').addEventListener('change', function () {
+      scaleTypeName = this.value;
+      renderScale();
+    });
 
     $('clear-btn').addEventListener('click', clearNotes);
     $('mic-start-btn').addEventListener('click', startMic);
@@ -630,7 +764,9 @@
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Backspace') return;
       e.preventDefault();
-      if ($('view-lookup').classList.contains('hidden')) removeLastNote(); else lookupBackspace();
+      var inAnalyzer = !$('view-analyzer').classList.contains('hidden');
+      var inLookup = !$('view-lookup').classList.contains('hidden');
+      if (inAnalyzer) removeLastNote(); else if (inLookup) lookupBackspace();
     });
     var secure = (typeof window.isSecureContext === 'boolean') && window.isSecureContext;
     if (!secure) {
@@ -641,5 +777,6 @@
     renderAnalysis();
     renderPitch();
     refreshLookup();
+    renderScale();
   });
 })();

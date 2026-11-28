@@ -15,6 +15,7 @@
   <nav class="tabs" role="tablist">
     <button id="tab-analyzer" class="tab active" type="button">音程/和弦分析</button>
     <button id="tab-lookup" class="tab" type="button">和弦标记反查</button>
+    <button id="tab-scale" class="tab" type="button">音阶查询</button>
   </nav>
 
   <section id="view-analyzer">
@@ -79,6 +80,24 @@
         <div id="lookup-piano" class="piano"></div>
       </div>
       <div class="hint" id="lookup-hint"></div>
+    </section>
+  </section>
+
+  <section id="view-scale" class="hidden">
+    <section class="card">
+      <h2>音阶查询</h2>
+      <div class="mode-controls">
+        <label for="scale-root-select">根音：</label>
+        <select id="scale-root-select"></select>
+        <label for="scale-type-select">音阶：</label>
+        <select id="scale-type-select"></select>
+        <span class="hint">黑键根音按调号自动选择升/降拼写（如选 C♯ 自然大调显示 D♭ 大调）</span>
+      </div>
+      <div id="scale-result" class="lookup-result"></div>
+      <div id="scale-staff" class="lookup-staff"></div>
+      <div class="piano-wrap">
+        <div id="scale-piano" class="piano"></div>
+      </div>
     </section>
   </section>
 </main>
