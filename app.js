@@ -100,13 +100,11 @@
     var chordBox = $('chord');
     var symBox = $('chord-symbol');
     var romanBox = $('chord-roman');
-    var resBox = $('chord-resolution');
     clearChildren(setBox);
     clearChildren(intBox);
     clearChildren(chordBox);
     clearChildren(symBox);
     clearChildren(romanBox);
-    clearChildren(resBox);
     if (currentNotes.length === 0) {
       setBox.textContent = '尚未加入音符：点击琴键或使用麦克风记录。';
       return;
@@ -136,24 +134,6 @@
         var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
         symBox.textContent = '和弦标记：' + symbol + '（' + chordInfo.name + '，' + Analysis.chordSymbolExplanation(chordInfo.name) + '）';
         romanBox.textContent = '级数（' + (currentKey ? currentKey.name : 'C大调') + '）：' + Analysis.romanNumeralForChord(chordInfo.rootPc, chordInfo.name, currentKey);
-        var res = Analysis.seventhResolution(chordInfo.rootPc, chordInfo.name);
-        if (res) {
-          var targetName = Analysis.PITCH_CLASS_NAMES[res.targetRootPc];
-          var targetSymbol = Analysis.chordSymbol(targetName, res.targetTypeName);
-          var parts = res.moves.map(function (mv) {
-            var from = Analysis.PITCH_CLASS_NAMES[mv.from];
-            var to = Analysis.PITCH_CLASS_NAMES[mv.to];
-            var d = (mv.to - mv.from + 12) % 12;
-            var signed = d > 6 ? d - 12 : d;
-            var semis = Math.abs(signed);
-            if (semis === 0) return from + '→' + to + '(保持)';
-            var dir = signed > 0 ? '上行' : '下行';
-            return from + '→' + to + '(' + dir + Analysis.intervalNameFromSemitones(semis) + ')';
-          });
-          resBox.textContent = '解决：' + symbol + ' → ' + targetSymbol + '（' + res.targetTypeName + '）各音进行：' + parts.join('、') + '（按原位音列）';
-        } else if (chordInfo.name.indexOf('七和弦') !== -1) {
-          resBox.textContent = '解决：无传统解决（非属功能七和弦）';
-        }
       } else {
         symBox.textContent = '和弦标记：—';
         romanBox.textContent = '级数：—';
@@ -298,16 +278,22 @@
   var romanState = { accidental: '', degree: null, lower: false, suffix: '' };
   var NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
   var SYMBOL_SUFFIX_KEYS = [
-    { label: '大三', value: '' }, { label: '-', value: '-' }, { label: '+', value: '+' }, { label: '°', value: '°' },
+    { label: '—', value: '' }, { label: '-', value: '-' }, { label: '+', value: '+' }, { label: '°', value: '°' },
     { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '△7', value: '△7' },
     { label: '-7', value: '-7' }, { label: '7', value: '7' }, { label: '°7', value: '°7' },
-    { label: 'ø7', value: 'ø7' }, { label: '-△7', value: '-△7' }, { label: '+△7', value: '+△7' }
+    { label: 'ø7', value: 'ø7' }, { label: '-△7', value: '-△7' }, { label: '+△7', value: '+△7' },
+    { label: '6', value: '6' }, { label: '-6', value: '-6' }, { label: '△9', value: '△9' },
+    { label: '9', value: '9' }, { label: '-9', value: '-9' }, { label: '11', value: '11' },
+    { label: '-11', value: '-11' }, { label: '13', value: '13' }, { label: '-13', value: '-13' },
+    { label: '7sus', value: '7sus' }
   ];
   var ROMAN_DEGREES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
   var ROMAN_SUFFIX_KEYS = [
     { label: '三和弦', value: '' }, { label: '7', value: '7' }, { label: 'maj7', value: 'maj7' },
     { label: '°', value: '°' }, { label: '°7', value: '°7' }, { label: 'ø7', value: 'ø7' },
-    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '+', value: '+' }
+    { label: 'sus2', value: 'sus2' }, { label: 'sus4', value: 'sus4' }, { label: '+', value: '+' },
+    { label: '6', value: '6' }, { label: '9', value: '9' }, { label: 'maj9', value: 'maj9' },
+    { label: '11', value: '11' }, { label: '13', value: '13' }, { label: '7sus', value: '7sus' }
   ];
 
   function addKeyRow(box, keys, onPick) {
@@ -354,7 +340,7 @@
         symbolState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：- = 小三，° = 减，ø = 半减，△ = 大七。依次点选根音 → 变音记号 → 后缀，再点「反查」。也支持 m、maj7、dim 等传统写法。';
+      $('lookup-hint').textContent = 'The Real Book / iReal Pro 标记法：— = 大三（无后缀），- = 小三，° = 减，ø = 半减，△ = 大七。点选根音 → 变音记号 → 后缀，结果即时显示。也支持 m、maj7、dim 等传统写法。';
     } else {
       addKeyRow(box, ROMAN_DEGREES.map(function (d) { return { label: d, value: d, active: romanState.degree === d && !romanState.lower }; }), function (k) {
         romanState.degree = k.value;
@@ -376,7 +362,7 @@
         romanState.suffix = k.value;
         refreshLookup();
       });
-      $('lookup-hint').textContent = '级数支持：I、ii、V7、♭VII、vii°7、iiø7 等。依次点选级数 → 大小写 → 变音记号 → 后缀，再点「反查」，按上方调性计算。';
+      $('lookup-hint').textContent = '级数支持：I、ii、V7、V9、V13、♭VII、vii°7、iiø7 等。点选级数 → 大小写 → 变音记号 → 后缀，结果即时显示，按上方调性计算。';
     }
   }
 
@@ -384,11 +370,10 @@
     var expr = lookupExpression();
     $('lookup-expr').textContent = expr === '' ? '—' : expr;
     renderLookupKeyboard();
-    var resBox = $('lookup-result');
-    clearChildren(resBox);
-    resBox.classList.remove('error');
-    $('lookup-staff').classList.add('hidden');
-    $('lookup-piano-wrap').classList.add('hidden');
+    var result = expr === '' ? null : (lookupMode === 'symbol'
+      ? Analysis.parseSymbol(expr)
+      : Analysis.parseRomanNumeral(expr, currentKey));
+    renderLookupResult($('lookup-result'), result);
   }
 
   function lookupBackspace() {
@@ -408,14 +393,6 @@
     symbolState = { root: null, accidental: '', suffix: '' };
     romanState = { accidental: '', degree: null, lower: false, suffix: '' };
     refreshLookup();
-  }
-
-  function lookupGo() {
-    var expr = lookupExpression();
-    var result = lookupMode === 'symbol'
-      ? Analysis.parseSymbol(expr)
-      : Analysis.parseRomanNumeral(expr, currentKey);
-    renderLookupResult($('lookup-result'), result);
   }
 
   function setLookupMode(mode) {
@@ -634,7 +611,6 @@
     $('mode-roman').addEventListener('click', function () { setLookupMode('roman'); });
     $('lookup-back').addEventListener('click', lookupBackspace);
     $('lookup-clear').addEventListener('click', lookupClear);
-    $('lookup-go').addEventListener('click', lookupGo);
 
     $('clear-btn').addEventListener('click', clearNotes);
     $('mic-start-btn').addEventListener('click', startMic);
