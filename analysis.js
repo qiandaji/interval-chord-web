@@ -381,6 +381,56 @@
     return { names: names, midis: midis, scaleName: descScaleName };
   }
 
+  var KEY_SIG_SHARP_PCS = [5, 0, 7, 2, 9, 4, 11];
+  var KEY_SIG_FLAT_PCS = [11, 4, 9, 2, 7, 0, 5];
+
+  function scaleKeySignature(rootPc, scaleName, pref) {
+    var scale = scaleByName(scaleName);
+    if (!scale) return null;
+    var sigScaleName;
+    if (scale.group === '大小调') {
+      sigScaleName = scale.name.indexOf('小调') !== -1 ? '自然小调' : '自然大调';
+    } else if (scale.group === '中古调式') {
+      if (scale.name.indexOf('Ionian') !== -1) sigScaleName = '自然大调';
+      else if (scale.name.indexOf('Aeolian') !== -1) sigScaleName = '自然小调';
+      else sigScaleName = scale.name;
+    } else {
+      return null;
+    }
+    var spelled = spellScaleNames(rootPc, sigScaleName, pref);
+    var accByLetter = {};
+    for (var i = 0; i < spelled.names.length; i++) {
+      var name = spelled.names[i];
+      var letter = name.charAt(0);
+      var accStr = name.slice(1);
+      var acc = 0;
+      if (accStr === '♯') acc = 1;
+      else if (accStr === '♭') acc = -1;
+      else if (accStr === '♯♯' || accStr === '♭♭') return null;
+      var prev = accByLetter[letter];
+      if (prev === undefined) accByLetter[letter] = acc;
+      else if (prev !== acc) return null;
+    }
+    var sharps = [];
+    var flats = [];
+    Object.keys(accByLetter).forEach(function (letter) {
+      var pc = LETTER_NATURAL[letter];
+      var acc = accByLetter[letter];
+      if (acc === 1) sharps.push(pc);
+      else if (acc === -1) flats.push(pc);
+    });
+    if (sharps.length && flats.length) return null;
+    if (sharps.length) {
+      sharps.sort(function (a, b) { return KEY_SIG_SHARP_PCS.indexOf(a) - KEY_SIG_SHARP_PCS.indexOf(b); });
+      return { kind: 'sharp', pcs: sharps };
+    }
+    if (flats.length) {
+      flats.sort(function (a, b) { return KEY_SIG_FLAT_PCS.indexOf(a) - KEY_SIG_FLAT_PCS.indexOf(b); });
+      return { kind: 'flat', pcs: flats };
+    }
+    return { kind: 'none', pcs: [] };
+  }
+
   function parseNote(text) {
     if (typeof text !== 'string') return null;
     var m = text.trim().match(/^([A-Ga-g])([#♯b♭]?)(-?[0-9]+)$/);
@@ -699,6 +749,8 @@
     spellScaleNames: spellScaleNames,
     scaleStructure: scaleStructure,
     scaleDescending: scaleDescending,
+    scaleKeySignature: scaleKeySignature,
+    LETTER_NATURAL: LETTER_NATURAL,
     parseNote: parseNote,
     intervalNameFromSemitones: intervalNameFromSemitones,
     intervalBetween: intervalBetween,
@@ -989,6 +1041,20 @@
     check('解决 属七目标根音', res.targetRootPc, 0);
     check('解决 属七移动数', res.moves.length, 4);
     check('解决 大七无传统解决', seventhResolution(0, '大七和弦'), null);
+
+    // ---- 调号 ----
+    check('调号 C自然大调', JSON.stringify(scaleKeySignature(0, '自然大调', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
+    check('调号 G自然大调', JSON.stringify(scaleKeySignature(7, '自然大调', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
+    check('调号 D自然大调', JSON.stringify(scaleKeySignature(2, '自然大调', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5, 0] }));
+    check('调号 F自然大调', JSON.stringify(scaleKeySignature(5, '自然大调', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11] }));
+    check('调号 B♭自然大调', JSON.stringify(scaleKeySignature(10, '自然大调', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
+    check('调号 C♯自然大调(强制升)', JSON.stringify(scaleKeySignature(1, '自然大调', 'sharp')), JSON.stringify({ kind: 'sharp', pcs: [5, 0, 7, 2, 9, 4, 11] }));
+    check('调号 D♭自然大调(强制降)', JSON.stringify(scaleKeySignature(1, '自然大调', 'flat')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2, 7] }));
+    check('调号 C和声小调', JSON.stringify(scaleKeySignature(0, '和声小调', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9] }));
+    check('调号 A和声小调', JSON.stringify(scaleKeySignature(9, '和声小调', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
+    check('调号 C多利亚', JSON.stringify(scaleKeySignature(0, '多利亚 Dorian', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
+    check('调号 C利底亚', JSON.stringify(scaleKeySignature(0, '利底亚 Lydian', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
+    check('调号 C宫调式清乐(不设调号)', scaleKeySignature(0, '宫调式（七声清乐）', 'natural'), null);
 
     var passCount = results.filter(function (ok) { return ok; }).length;
     console.log('---');

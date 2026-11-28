@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.3.0';
+  var APP_VERSION = '1.4.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -326,6 +326,7 @@
   function renderScaleStaff(box, rootPc, scale, pref) {
     var spelled = Analysis.spellScaleNames(rootPc, scale.name, pref);
     var desc = Analysis.scaleDescending(rootPc, scale.name, pref);
+    var keySig = Analysis.scaleKeySignature(rootPc, scale.name, pref);
     var allMidis = scale.intervals.map(function (iv) { return 60 + rootPc + iv; }).concat(desc.midis);
     var allNames = spelled.names.concat(desc.names);
     var NS = 'http://www.w3.org/2000/svg';
@@ -345,19 +346,38 @@
       line.setAttribute('stroke-width', '1.2');
       svg.appendChild(line);
     }
+    // 高音谱号：螺旋中心约在基线以上 0.2025×字号处，令其落在 G 线(y=50)
+    var clefSize = 118;
     var clef = document.createElementNS(NS, 'text');
-    clef.setAttribute('x', '42');
-    clef.setAttribute('y', '58');
-    clef.setAttribute('font-size', '40');
+    clef.setAttribute('x', '34');
+    clef.setAttribute('y', String(Math.round(50 + 0.2025 * clefSize)));
+    clef.setAttribute('font-size', String(clefSize));
     clef.setAttribute('font-family', 'serif');
     clef.textContent = '𝄞';
     svg.appendChild(clef);
-    var spacing = Math.min(29, Math.floor(290 / (allMidis.length - 1)));
-    var startX = 64;
+    var KEY_SIG_SHARP_POS = { 5: 8, 0: 5, 7: 9, 2: 6, 9: 3, 4: 7, 11: 4 };
+    var KEY_SIG_FLAT_POS = { 11: 4, 4: 7, 9: 3, 2: 6, 7: 2, 0: 5, 5: 1 };
+    var sigX = 76;
+    var sigCount = keySig ? keySig.pcs.length : 0;
+    if (keySig && sigCount) {
+      var posMap = keySig.kind === 'sharp' ? KEY_SIG_SHARP_POS : KEY_SIG_FLAT_POS;
+      keySig.pcs.forEach(function (pc, k) {
+        var st = document.createElementNS(NS, 'text');
+        st.setAttribute('x', String(sigX + k * 9));
+        st.setAttribute('y', String(BOTTOM - posMap[pc] * STEP + 5));
+        st.setAttribute('font-size', '16');
+        st.setAttribute('font-family', 'serif');
+        st.textContent = keySig.kind === 'sharp' ? '♯' : '♭';
+        svg.appendChild(st);
+      });
+    }
+    var startX = sigX + sigCount * 9 + 14;
+    var spacing = Math.min(29, Math.floor((352 - startX) / (allMidis.length - 1)));
     allMidis.forEach(function (m, idx) {
       var name = allNames[idx];
       var letter = name.charAt(0);
       var acc = name.length > 1 ? name.slice(1) : '';
+      var naturalPc = Analysis.LETTER_NATURAL[letter];
       var oct = Math.floor(m / 12) - 1;
       var pos = staffPosByLetter(letter, oct);
       var y = BOTTOM - pos * STEP;
@@ -376,13 +396,18 @@
         l.setAttribute('stroke-width', '1.2');
         svg.appendChild(l);
       }
-      if (acc) {
+      var inSig = keySig && keySig.pcs.indexOf(naturalPc) !== -1;
+      var showAcc = '';
+      if (acc === '♯' || acc === '♭') showAcc = inSig ? '' : acc;
+      else if (acc === '♯♯' || acc === '♭♭') showAcc = acc;
+      else showAcc = inSig ? '♮' : '';
+      if (showAcc) {
         var at = document.createElementNS(NS, 'text');
         at.setAttribute('x', String(X - 18));
         at.setAttribute('y', String(y + 5));
         at.setAttribute('font-size', '15');
         at.setAttribute('font-family', 'serif');
-        at.textContent = acc;
+        at.textContent = showAcc;
         svg.appendChild(at);
       }
       var stemUp = pos < 4;
