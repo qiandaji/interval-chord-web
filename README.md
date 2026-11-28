@@ -32,6 +32,19 @@
 
 然后访问 http://localhost:8080。
 
+## 从 GHCR 拉取镜像部署（无需本地构建）
+
+仓库与镜像均为私有，拉取前先登录 GitHub 容器镜像仓库：
+
+    docker login ghcr.io -u qiandaji
+
+密码输入一个具有 read:packages 权限的 GitHub Personal Access Token（GitHub → Settings → Developer settings → Personal access tokens 生成）。
+
+    docker pull ghcr.io/qiandaji/interval-chord-web:latest
+    docker run -p 8080:80 ghcr.io/qiandaji/interval-chord-web:latest
+
+打开 http://localhost:8080 即可使用。镜像由 GitHub Actions 在每次推送到 main 时自动构建并推送（linux/amd64 与 linux/arm64 双架构）；本地手动构建见上文「构建与运行」。
+
 ## 键盘模式
 
 - 点击虚拟钢琴琴键（范围 C3–C5，共 25 键）把音符加入当前音集合。
