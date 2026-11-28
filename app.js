@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.2.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -376,18 +376,19 @@
   function renderScale() {
     var resBox = $('scale-result');
     var staffBox = $('scale-staff');
-    var pianoBox = $('scale-piano');
     clearChildren(resBox);
     clearChildren(staffBox);
-    clearChildren(pianoBox);
     var scale = null;
     Analysis.SCALES.forEach(function (s) { if (s.name === scaleTypeName) scale = s; });
     if (!scale) return;
     var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name);
     var steps = Analysis.scaleStructure(scale.name);
-    resBox.textContent = spelled.rootName + ' ' + scale.name + '：' + spelled.names.join(' ') + '；音程结构：' + steps.join('、') + (scale.note ? '（' + scale.note + '）' : '');
+    var degreeText = '';
+    if (scale.degreeNames) {
+      degreeText = '；音级：' + scale.degreeNames.map(function (dn, i) { return dn + '=' + spelled.names[i]; }).join('、');
+    }
+    resBox.textContent = spelled.rootName + ' ' + scale.name + '：' + spelled.names.join(' ') + '；音程结构：' + steps.join('、') + (scale.note ? '（' + scale.note + '）' : '') + degreeText;
     renderScaleStaff(staffBox, scaleRootPc, scale);
-    renderPianoHighlights(pianoBox, scale.intervals.map(function (iv) { return 60 + scaleRootPc + iv; }), 60 + scaleRootPc);
   }
 
   // ---------- 和弦标记反查：固定键盘（不调用设备输入法） ----------

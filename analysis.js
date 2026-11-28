@@ -281,8 +281,18 @@
     { name: '混合利底亚 Mixolydian', group: '中古调式', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '爱奥尼亚 Aeolian', group: '中古调式', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
     { name: '洛克里亚 Locrian', group: '中古调式', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6] },
-    { name: '大调五声音阶', group: '五声音阶', intervals: [0, 2, 4, 7, 9], degrees: [0, 1, 2, 4, 5] },
-    { name: '小调五声音阶', group: '五声音阶', intervals: [0, 3, 5, 7, 10], degrees: [0, 2, 3, 4, 6] }
+    { name: '宫调式（五声）', group: '五声调式', intervals: [0, 2, 4, 7, 9], degrees: [0, 1, 2, 4, 5], degreeNames: ['宫', '商', '角', '徵', '羽'] },
+    { name: '商调式（五声）', group: '五声调式', intervals: [0, 2, 5, 7, 10], degrees: [0, 1, 3, 4, 6], degreeNames: ['商', '角', '徵', '羽', '宫'] },
+    { name: '角调式（五声）', group: '五声调式', intervals: [0, 3, 5, 8, 10], degrees: [0, 2, 3, 5, 6], degreeNames: ['角', '徵', '羽', '宫', '商'] },
+    { name: '徵调式（五声）', group: '五声调式', intervals: [0, 2, 5, 7, 9], degrees: [0, 1, 3, 4, 5], degreeNames: ['徵', '羽', '宫', '商', '角'] },
+    { name: '羽调式（五声）', group: '五声调式', intervals: [0, 3, 5, 7, 10], degrees: [0, 2, 3, 4, 6], degreeNames: ['羽', '宫', '商', '角', '徵'] },
+    { name: '宫调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 5, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['宫', '商', '角', '清角', '徵', '羽', '变宫'] },
+    { name: '商调式（七声清乐）', group: '七声调式', intervals: [0, 2, 3, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['商', '角', '清角', '徵', '羽', '变宫', '宫'] },
+    { name: '角调式（七声清乐）', group: '七声调式', intervals: [0, 1, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['角', '清角', '徵', '羽', '变宫', '宫', '商'] },
+    { name: '清角调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 6, 7, 9, 11], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['清角', '徵', '羽', '变宫', '宫', '商', '角'] },
+    { name: '徵调式（七声清乐）', group: '七声调式', intervals: [0, 2, 4, 5, 7, 9, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['徵', '羽', '变宫', '宫', '商', '角', '清角'] },
+    { name: '羽调式（七声清乐）', group: '七声调式', intervals: [0, 2, 3, 5, 7, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['羽', '变宫', '宫', '商', '角', '清角', '徵'] },
+    { name: '变宫调式（七声清乐）', group: '七声调式', intervals: [0, 1, 3, 5, 6, 8, 10], degrees: [0, 1, 2, 3, 4, 5, 6], degreeNames: ['变宫', '宫', '商', '角', '清角', '徵', '羽'] }
   ];
 
   function scaleByName(name) {
@@ -766,8 +776,18 @@
     check('音阶 A旋律小调', spellScaleNames(9, '旋律小调').names.join(' '), 'A B C D E F♯ G♯');
     check('音阶 C和声小调', spellScaleNames(0, '和声小调').names.join(' '), 'C D E♭ F G A♭ B');
     check('音阶 D多利亚', spellScaleNames(2, '多利亚 Dorian').names.join(' '), 'D E F G A B C');
-    check('音阶 C大调五声', spellScaleNames(0, '大调五声音阶').names.join(' '), 'C D E G A');
-    check('音阶 C小调五声', spellScaleNames(0, '小调五声音阶').names.join(' '), 'C E♭ F G B♭');
+    check('音阶 C宫调式五声', spellScaleNames(0, '宫调式（五声）').names.join(' '), 'C D E G A');
+    check('音阶 C商调式五声', spellScaleNames(0, '商调式（五声）').names.join(' '), 'C D F G B♭');
+    check('音阶 C角调式五声', spellScaleNames(0, '角调式（五声）').names.join(' '), 'C E♭ F A♭ B♭');
+    check('音阶 C徵调式五声', spellScaleNames(0, '徵调式（五声）').names.join(' '), 'C D F G A');
+    check('音阶 C羽调式五声', spellScaleNames(0, '羽调式（五声）').names.join(' '), 'C E♭ F G B♭');
+    check('音阶 C宫调式七声', spellScaleNames(0, '宫调式（七声清乐）').names.join(' '), 'C D E F G A B');
+    check('音阶 C商调式七声', spellScaleNames(0, '商调式（七声清乐）').names.join(' '), 'C D E♭ F G A B♭');
+    check('音阶 C角调式七声', spellScaleNames(0, '角调式（七声清乐）').names.join(' '), 'C D♭ E♭ F G A♭ B♭');
+    check('音阶 C清角调式七声', spellScaleNames(0, '清角调式（七声清乐）').names.join(' '), 'C D E F♯ G A B');
+    check('音阶 C徵调式七声', spellScaleNames(0, '徵调式（七声清乐）').names.join(' '), 'C D E F G A B♭');
+    check('音阶 C羽调式七声', spellScaleNames(0, '羽调式（七声清乐）').names.join(' '), 'C D E♭ F G A♭ B♭');
+    check('音阶 C变宫调式七声', spellScaleNames(0, '变宫调式（七声清乐）').names.join(' '), 'C D♭ E♭ F G♭ A♭ B♭');
     check('音阶结构 自然大调', scaleStructure('自然大调').join('、'), '大二度、大二度、小二度、大二度、大二度、大二度、小二度');
     check('frequencyToMidi A4(440Hz)', frequencyToMidi(440), 69);
     check('midiToFrequency 69', Math.round(midiToFrequency(69) * 10) / 10, 440);
