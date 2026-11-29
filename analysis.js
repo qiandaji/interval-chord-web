@@ -345,38 +345,86 @@
     var scale = scaleByName(scaleName);
     if (!scale) return { rootName: '', names: [] };
     var pc = mod12(rootPc);
-    var fallback = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
-    var candidates = fallback;
-    if (pref === 'sharp') candidates = fallback.filter(function (c) { return c[1] > 0; });
-    else if (pref === 'flat') candidates = fallback.filter(function (c) { return c[1] < 0; });
-    else if (pref === 'natural') candidates = fallback.filter(function (c) { return c[1] === 0; });
-    if (candidates.length === 0) candidates = fallback;
-    var best = null;
-    var bestCost = Infinity;
-    for (var c = 0; c < candidates.length; c++) {
-      var rootLetter = candidates[c][0];
-      var rootAcc = candidates[c][1];
-      var cost = Math.abs(rootAcc);
-      var names = [];
-      var rootIdx = LETTER_INDEX[rootLetter];
-      for (var i = 0; i < scale.intervals.length; i++) {
-        var letterIdx = ((rootIdx + scale.degrees[i]) % 7 + 7) % 7;
-        var letter = LETTERS[letterIdx];
-        var natural = LETTER_NATURAL[letter];
-        var target = mod12(pc + scale.intervals[i]);
-        var delta = target - natural;
-        var d = ((delta % 12) + 12) % 12;
-        if (d > 6) d -= 12;
-        cost += Math.abs(d);
-        if (Math.abs(d) >= 2) cost += 100;
-        names.push(letter + accidentalString(d));
+    if (scale.group === '大小调') {
+      var fallback = SPELL_ROOT_CANDIDATES[pc] || [[PITCH_CLASS_NAMES[pc].charAt(0), 0]];
+      var candidates = fallback;
+      if (pref === 'sharp') candidates = fallback.filter(function (c) { return c[1] > 0; });
+      else if (pref === 'flat') candidates = fallback.filter(function (c) { return c[1] < 0; });
+      else if (pref === 'natural') candidates = fallback.filter(function (c) { return c[1] === 0; });
+      if (candidates.length === 0) candidates = fallback;
+      var best = null;
+      var bestCost = Infinity;
+      for (var c = 0; c < candidates.length; c++) {
+        var rootLetter = candidates[c][0];
+        var rootAcc = candidates[c][1];
+        var cost = Math.abs(rootAcc);
+        var names = [];
+        var rootIdx = LETTER_INDEX[rootLetter];
+        for (var i = 0; i < scale.intervals.length; i++) {
+          var letterIdx = ((rootIdx + scale.degrees[i]) % 7 + 7) % 7;
+          var letter = LETTERS[letterIdx];
+          var natural = LETTER_NATURAL[letter];
+          var target = mod12(pc + scale.intervals[i]);
+          var delta = target - natural;
+          var d = ((delta % 12) + 12) % 12;
+          if (d > 6) d -= 12;
+          cost += Math.abs(d);
+          if (Math.abs(d) >= 2) cost += 100;
+          names.push(letter + accidentalString(d));
+        }
+        if (cost < bestCost) {
+          bestCost = cost;
+          best = { rootName: rootLetter + accidentalString(rootAcc), names: names };
+        }
       }
-      if (cost < bestCost) {
-        bestCost = cost;
-        best = { rootName: rootLetter + accidentalString(rootAcc), names: names };
-      }
+      return best;
     }
-    return best;
+    var parentPc = scaleParentMajorPc(pc, scale);
+    if (parentPc === null) return null;
+    var major = majorKeySpelling(parentPc, pref);
+    if (!major) return null;
+    var byPc = {};
+    for (var m = 0; m < major.names.length; m++) {
+      var mn = major.names[m];
+      var mp = mod12(LETTER_NATURAL[mn.charAt(0)] + (mn.charAt(1) === '♯' ? 1 : (mn.charAt(1) === '♭' ? -1 : 0)));
+      byPc[mp] = mn;
+    }
+    var modeNames = [];
+    for (var j = 0; j < scale.intervals.length; j++) {
+      modeNames.push(byPc[mod12(pc + scale.intervals[j])]);
+    }
+    return { rootName: byPc[pc], names: modeNames };
+  }
+
+  function scaleParentMajorPc(rootPc, scale) {
+    var pc = mod12(rootPc);
+    if (scale.group === '大小调') {
+      return scale.name.indexOf('小调') !== -1 ? mod12(pc + 3) : pc;
+    }
+    if (scale.group === '中古调式') {
+      var offs = { Ionian: 0, Dorian: -2, Phrygian: -4, Lydian: -5, Mixolydian: -7, Aeolian: -9, Locrian: -11 };
+      var off = null;
+      for (var k in offs) {
+        if (scale.name.indexOf(k) !== -1) { off = offs[k]; break; }
+      }
+      return off === null ? null : mod12(pc + off);
+    }
+    var gi = scale.degreeNames ? scale.degreeNames.indexOf('宫') : -1;
+    if (gi === -1) return null;
+    var gong = mod12(pc + scale.intervals[gi]);
+    if (scale.group === '七声调式·雅乐') return mod12(gong + 7);
+    if (scale.group === '七声调式·燕乐') return mod12(gong - 7);
+    return gong;
+  }
+
+  function majorKeySpelling(pc, pref) {
+    var s = spellScaleNames(pc, '自然大调', pref);
+    if (!s || !s.names || s.names.length !== 7) return null;
+    for (var i = 0; i < s.names.length; i++) {
+      var a = s.names[i].slice(1);
+      if (a === '♯♯' || a === '♭♭') return null;
+    }
+    return s;
   }
 
   function scaleStructure(scaleName) {
@@ -396,6 +444,7 @@
     var descScaleName = scale.descendingScale || scale.name;
     var descScale = scaleByName(descScaleName);
     var descAsc = spellScaleNames(rootPc, descScaleName, pref);
+    if (!descAsc) return { names: [], midis: [] };
     var pc = mod12(rootPc);
     var rootLetter = descAsc.rootName.charAt(0);
     var rootAccStr = descAsc.rootName.length > 1 ? descAsc.rootName.slice(1) : '';
@@ -418,20 +467,13 @@
   function scaleKeySignature(rootPc, scaleName, pref) {
     var scale = scaleByName(scaleName);
     if (!scale) return null;
-    var sigScaleName;
-    if (scale.group === '大小调') {
-      sigScaleName = scale.name.indexOf('小调') !== -1 ? '自然小调' : '自然大调';
-    } else if (scale.group === '中古调式') {
-      if (scale.name.indexOf('Ionian') !== -1) sigScaleName = '自然大调';
-      else if (scale.name.indexOf('Aeolian') !== -1) sigScaleName = '自然小调';
-      else sigScaleName = scale.name;
-    } else {
-      sigScaleName = scale.name;
-    }
-    var spelled = spellScaleNames(rootPc, sigScaleName, pref);
+    var parentPc = scaleParentMajorPc(mod12(rootPc), scale);
+    if (parentPc === null) return null;
+    var major = majorKeySpelling(parentPc, pref);
+    if (!major) return null;
     var accByLetter = {};
-    for (var i = 0; i < spelled.names.length; i++) {
-      var name = spelled.names[i];
+    for (var i = 0; i < major.names.length; i++) {
+      var name = major.names[i];
       var letter = name.charAt(0);
       var accStr = name.slice(1);
       var acc = 0;
@@ -1148,9 +1190,16 @@
     check('调号 C清角调式清乐(1升)', JSON.stringify(scaleKeySignature(0, '清角调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'sharp', pcs: [5] }));
     check('调号 C变宫调式清乐(5降)', JSON.stringify(scaleKeySignature(0, '变宫调式（七声清乐）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2, 7] }));
     check('调号 C宫调式五声(无升降)', JSON.stringify(scaleKeySignature(0, '宫调式（五声）', 'natural')), JSON.stringify({ kind: 'none', pcs: [] }));
-    check('调号 C商调式五声(1降)', JSON.stringify(scaleKeySignature(0, '商调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11] }));
-    check('调号 C角调式五声(3降)', JSON.stringify(scaleKeySignature(0, '角调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9] }));
-    check('调号 C羽调式五声(2降)', JSON.stringify(scaleKeySignature(0, '羽调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
+    check('调号 C商调式五声(宫调号2降)', JSON.stringify(scaleKeySignature(0, '商调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4] }));
+    check('调号 C角调式五声(宫调号4降)', JSON.stringify(scaleKeySignature(0, '角调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2] }));
+    check('调号 C羽调式五声(宫调号3降)', JSON.stringify(scaleKeySignature(0, '羽调式（五声）', 'natural')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9] }));
+    check('调号 G♯自然大调(理论无效)', scaleKeySignature(8, '自然大调', 'sharp'), null);
+    check('调号 A♭自然大调(4降)', JSON.stringify(scaleKeySignature(8, '自然大调', 'flat')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2] }));
+    check('调号 C♯宫五声(7升)', JSON.stringify(scaleKeySignature(1, '宫调式（五声）', 'sharp')), JSON.stringify({ kind: 'sharp', pcs: [5, 0, 7, 2, 9, 4, 11] }));
+    check('调号 D♭宫五声(5降)', JSON.stringify(scaleKeySignature(1, '宫调式（五声）', 'flat')), JSON.stringify({ kind: 'flat', pcs: [11, 4, 9, 2, 7] }));
+    check('音阶 C♯宫五声(父大调拼写)', spellScaleNames(1, '宫调式（五声）', 'sharp').names.join(' '), 'C♯ D♯ E♯ G♯ A♯');
+    check('音阶 D♭宫五声(父大调拼写)', spellScaleNames(1, '宫调式（五声）', 'flat').names.join(' '), 'D♭ E♭ F A♭ B♭');
+    check('音阶 G♯宫五声(无效)', spellScaleNames(8, '宫调式（五声）', 'sharp'), null);
 
     var passCount = results.filter(function (ok) { return ok; }).length;
     console.log('---');

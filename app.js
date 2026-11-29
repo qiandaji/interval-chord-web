@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.8.0';
+  var APP_VERSION = '1.9.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
@@ -96,12 +96,10 @@
     var intBox = $('intervals');
     var chordBox = $('chord');
     var symBox = $('chord-symbol');
-    var romanBox = $('chord-roman');
     clearChildren(setBox);
     clearChildren(intBox);
     clearChildren(chordBox);
     clearChildren(symBox);
-    clearChildren(romanBox);
     if (currentNotes.length === 0) {
       setBox.textContent = '尚未加入音符：点击琴键或使用麦克风记录。';
       return;
@@ -133,10 +131,8 @@
       if (chordInfo.recognized) {
         var symbol = Analysis.chordSymbol(chordInfo.rootName, chordInfo.name);
         symBox.textContent = '和弦标记：' + symbol + '（' + chordInfo.name + '，' + Analysis.chordSymbolExplanation(chordInfo.name) + '）';
-        romanBox.textContent = '级数（' + (currentKey ? currentKey.name : 'C大调') + '）：' + Analysis.romanNumeralForChord(chordInfo.rootPc, chordInfo.name, currentKey);
       } else {
         symBox.textContent = '和弦标记：—';
-        romanBox.textContent = '级数：—';
       }
     } else {
       chordBox.textContent = '（加入 3 个以上音符后显示和弦性质与转位）';
@@ -303,15 +299,43 @@
     { label: 'C♭', pc: 11, pref: 'flat' }
   ];
 
-  function buildScaleSelects() {
-    var rootSel = $('scale-root-select');
+  function validScaleRoots(typeName) {
+    var out = [];
     SCALE_ROOT_LABELS.forEach(function (item) {
+      if (Analysis.scaleKeySignature(item.pc, typeName, item.pref) !== null) out.push(item);
+    });
+    return out;
+  }
+
+  function rebuildScaleRoots() {
+    var rootSel = $('scale-root-select');
+    var valid = validScaleRoots(scaleTypeName);
+    if (!valid.length) { clearChildren(rootSel); return; }
+    var keep = null;
+    var cur = valid.filter(function (v) { return v.pc === scaleRootPc && v.pref === scaleRootPref; });
+    if (cur.length) keep = cur[0].label;
+    else {
+      var samePc = valid.filter(function (v) { return v.pc === scaleRootPc; });
+      keep = samePc.length ? samePc[0].label : valid[0].label;
+    }
+    clearChildren(rootSel);
+    var selectedIdx = 0;
+    valid.forEach(function (item, idx) {
       var opt = document.createElement('option');
       opt.value = String(item.pc);
       opt.setAttribute('data-pref', item.pref);
       opt.textContent = item.label;
+      if (item.label === keep) selectedIdx = idx;
       rootSel.appendChild(opt);
     });
+    rootSel.selectedIndex = selectedIdx;
+    var o = rootSel.options[selectedIdx];
+    scaleRootPc = parseInt(o.value, 10);
+    scaleRootPref = o.getAttribute('data-pref') || 'natural';
+  }
+
+  function buildScaleSelects() {
+    rebuildScaleRoots();
     var typeSel = $('scale-type-select');
     var groups = {};
     Analysis.SCALES.forEach(function (scale) {
@@ -331,6 +355,7 @@
 
   function renderScaleStaff(box, rootPc, scale, pref) {
     var spelled = Analysis.spellScaleNames(rootPc, scale.name, pref);
+    if (!spelled) return;
     var desc = Analysis.scaleDescending(rootPc, scale.name, pref);
     var keySig = Analysis.scaleKeySignature(rootPc, scale.name, pref);
     var rootLetter = spelled.rootName.charAt(0);
@@ -454,6 +479,10 @@
     Analysis.SCALES.forEach(function (s) { if (s.name === scaleTypeName) scale = s; });
     if (!scale) return;
     var spelled = Analysis.spellScaleNames(scaleRootPc, scale.name, scaleRootPref);
+    if (!spelled) {
+      resBox.textContent = '该根音写法不符合调号规范（如 G♯ 大调），请更换根音写法。';
+      return;
+    }
     var desc = Analysis.scaleDescending(scaleRootPc, scale.name, scaleRootPref);
     var steps = Analysis.scaleStructure(scale.name);
     var descScaleName = desc.scaleName || scale.name;
@@ -799,26 +828,17 @@
     var versionEl = $('app-version');
     if (versionEl) versionEl.textContent = APP_VERSION;
     buildPiano();
-    var selA = $('key-select');
     var selL = $('lookup-key-select');
     Analysis.KEYS.forEach(function (k) {
-      [selA, selL].forEach(function (sel) {
-        var opt = document.createElement('option');
-        opt.value = k.name;
-        opt.textContent = k.name;
-        sel.appendChild(opt);
-      });
+      var opt = document.createElement('option');
+      opt.value = k.name;
+      opt.textContent = k.name;
+      selL.appendChild(opt);
     });
-    currentKey = Analysis.findKey(selA.value);
-    selA.addEventListener('change', function () {
-      currentKey = Analysis.findKey(selA.value);
-      selL.value = selA.value;
-      renderAnalysis();
-    });
+    currentKey = Analysis.findKey(selL.value);
     selL.addEventListener('change', function () {
       currentKey = Analysis.findKey(selL.value);
-      selA.value = selL.value;
-      renderAnalysis();
+      refreshLookup();
     });
 
     function setSpellPref(pref) {
@@ -851,6 +871,7 @@
     });
     $('scale-type-select').addEventListener('change', function () {
       scaleTypeName = this.value;
+      rebuildScaleRoots();
       renderScale();
     });
 

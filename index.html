@@ -22,11 +22,6 @@
   <section class="card">
     <h2>分析结果</h2>
     <div class="mode-controls">
-      <label for="key-select">调性：</label>
-      <select id="key-select"></select>
-      <span class="hint">级数标记与级数反查按此调计算（小调采用和声小调）</span>
-    </div>
-    <div class="mode-controls">
       <span>黑键拼写：</span>
       <div class="seg">
         <button id="spell-auto" class="seg-btn active" type="button">自动</button>
@@ -39,7 +34,6 @@
     <div id="intervals" class="analysis-block"></div>
     <div id="chord" class="analysis-block"></div>
     <div id="chord-symbol" class="analysis-block"></div>
-    <div id="chord-roman" class="analysis-block"></div>
   </section>
 
   <section class="card">
@@ -100,7 +94,7 @@
         <select id="scale-root-select"></select>
         <label for="scale-type-select">音阶：</label>
         <select id="scale-type-select"></select>
-        <span class="hint">黑键根音同时提供升/降两种写法，按所选写法拼写（如 D♭ 自然大调、C♯ 自然大调）</span>
+        <span class="hint">根音选项按调号规范自动过滤：只列出符合调号理论的写法（如只提供 A♭ 大调、不提供 G♯ 大调）</span>
       </div>
       <div id="scale-result" class="lookup-result"></div>
       <div id="scale-staff" class="lookup-staff"></div>
