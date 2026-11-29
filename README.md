@@ -13,7 +13,7 @@
 - Dockerfile：nginx:alpine 静态服务
 - README.md：本说明
 
-> 维护约定：每次功能更新后，必须递增 `app.js` 顶部的 `APP_VERSION`（当前 1.9.0）。
+> 维护约定：每次功能更新后，必须递增 `app.js` 顶部的 `APP_VERSION`（当前 1.10.0）。
 
 ## 构建与运行
 

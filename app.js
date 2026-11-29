@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.9.0';
+  var APP_VERSION = '1.10.0';
 
   var KEY_START = 48; // C3
   var KEY_END = 72;   // C5
